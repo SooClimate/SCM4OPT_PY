@@ -145,7 +145,10 @@ class RunConfig:
     rdc_lcc: str | None = None # --rdc_lcc=WORLD|<region>: hold 1850 land cover over tmargin
     zero_nature: bool = False  # --zero_nature: no volcanic, solar or dust forcing
     clim_sensi: float | None = None  # --clim_sensi: overrides DOECLIM's doe_t2co (ECS)
-    use_ssp534: bool = False   # --use_ssp534: DOECLIM parameters from doe_gcm_est_ssp534.csv
+    doe_est: str = "doe_gcm_est"  # --doe_est=<name>: DOECLIM table dat/CMIP6/<name>.csv (e.g. a kappa-grid table)
+    doe_eff: float | None = None  # --doe_eff: efficacy of ocean heat uptake in DOECLIM (overrides the table)
+    doe_rlam: float | None = None  # --doe_rlam: DOECLIM land/sea-surface sensitivity ratio (overrides the table)
+    use_ssp534: bool = False   # --use_ssp534: no effect on DOECLIM since doe_gcm_est.csv
     co2_only: bool = False     # --co2_only: DOECLIM driven by rfc_CO2 instead of erf_tot
     load_conc: str | None = None  # --load_conc=all|nco2: prescribed concentrations;
                                   # "all" includes CO2, "nco2" keeps CO2 emission-driven
@@ -185,7 +188,16 @@ class RunConfig:
                                       # (default version.RCMIP_CLIMATE_MODEL)
     ref_compat: bool = True    # --ref_compat=0: corrected behaviour instead of the deliberate
                                # quirks kept for the SCM4OPT v4.1 reference results (README: Reference compatibility)
-    rcmip_csv: bool = True     # with --rout3, also write the RCMIP3 template CSV
+    doe_heat_ref: bool = False  # --doe_heat_ref=1 (with --ref_compat=1): ocean heat diagnostics
+                               # and their RCMIP3 export as in the SCM4OPT v4.1 reference results;
+                               # default: the corrected ones (README: Reference compatibility)
+    temp_ref: bool = False     # --temp_ref=1: RCMIP3 Surface Air/Ocean Temperature Change at the
+                               # start of each year, as in the SCM4OPT v4.1 reference results;
+                               # default: annual means
+    ems_ref: bool = False      # --ems_ref=1: RCMIP3 Emissions rows as yearly means over the steps,
+                               # as in the SCM4OPT v4.1 reference results; default: the annual
+                               # input values (report.INPUT_EMISSIONS)
+    rcmip_csv: bool = True    # with --rout3, also write the RCMIP3 template CSV
     rcmip_compat_ems: bool = False  # --rcmip_compat_ems=1: where CO2 is prescribed, the RCMIP3
                                # rows Emissions|CO2 and Emissions|CO2|Fossil and Industry hold
                                # the compatible emissions (scm_ems_co2_compat, scm_eind_co2_compat)
@@ -248,6 +260,12 @@ def rcmip_sfx(cfg):
     return "_1750" if cfg.first_year == 1750 else ""
 
 
+def heat_ref(cfg):
+    """Ocean heat diagnostics and their export as in the reference results: --doe_heat_ref=1,
+    unless --ref_compat=0."""
+    return cfg.ref_compat and cfg.doe_heat_ref
+
+
 def config_from_flags(flags):
     """RunConfig from --name=value flags (RunConfig or ChemOptions fields)."""
     run, chem, ocean, forcing = {}, {}, {}, {}
@@ -276,7 +294,7 @@ def config_from_flags(flags):
         elif name in run_names:
             if name in ("first_year", "last_year", "tyear", "byear", "dyear"):
                 value = int(value)
-            elif name in ("clim_sensi", "fraction", "co2_conc_initial"):
+            elif name in ("clim_sensi", "fraction", "co2_conc_initial", "doe_eff", "doe_rlam"):
                 value = float(value)
             elif name == "dat_dir":
                 from pathlib import Path
@@ -285,7 +303,7 @@ def config_from_flags(flags):
                           "load_AGAGE", "load_NOAA", "fix_conc", "rcmip_csv", "report_csv",
                           "rcmip_compat_ems",
                           "minus_ems", "rdc_mix", "use_cm", "reduce_after_cm",
-                          "ref_compat",
+                          "ref_compat", "doe_heat_ref", "temp_ref", "ems_ref",
                           ):
                 value = value not in ("0", "")
             elif name == "cm6mdl" and value.lower() == "none":

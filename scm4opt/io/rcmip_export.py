@@ -219,7 +219,16 @@ def _parser():
                          "offsets); default 1750 if --run_suffix contains _1750, else 1850")
     ap.add_argument("--src", choices=("member", "report"), default="member")
     ap.add_argument("--ref_compat", "--ref-compat", type=int, choices=(0, 1), default=1,
-                    help="--src report: 0 uses the corrected heat-content/uptake conversions")
+                    help="--src report: 0 ignores --doe_heat_ref")
+    ap.add_argument("--doe_heat_ref", "--doe-heat-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the ocean heat content and uptake as in the "
+                         "reference submission files (reports of runs with --doe_heat_ref=1)")
+    ap.add_argument("--temp_ref", "--temp-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the temperatures at the start of each year, "
+                         "as in the reference submission files; default: annual means")
+    ap.add_argument("--ems_ref", "--ems-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the input emissions as yearly means over the "
+                         "steps, as in the reference submission files; default: annual inputs")
     ap.add_argument("--climate_model", "--climate-model", default=CLIMATE_MODEL,
                     help=f"climate_model of the rows (default {CLIMATE_MODEL}; keep: as in the members)")
     ap.add_argument("-j", "--jobs", "--nthread", type=int,
@@ -241,7 +250,9 @@ def main(argv=None):
         sys.exit("--out_csv needs a single --sce")
     first_year = args.first_year or (1750 if "_1750" in args.run_suffix else 1850)
     mapping = load_output_mapping(args.outmap_csv or data_path(DAT_DIR, "RCMIP3_src", "output_mapping.csv"),
-                                  ref_compat=bool(args.ref_compat), first_year=first_year)
+                                  ref_compat=bool(args.ref_compat), first_year=first_year,
+                                  heat_ref=bool(args.doe_heat_ref), temp_ref=bool(args.temp_ref),
+                                  ems_ref=bool(args.ems_ref))
     template = template_columns(args.template_csv)
     saved, no_folder, no_files = 0, [], []
     for sce in scenarios:

@@ -32,7 +32,10 @@ All options are given as `--name=value` flags (booleans `=1` / `=0`, `--cm6mdl=N
 | `--rdc_lcc` | str \| None | `None` | --rdc_lcc=WORLD\|<region>: hold 1850 land cover over tmargin |
 | `--zero_nature` | bool | `False` | --zero_nature: no volcanic, solar or dust forcing |
 | `--clim_sensi` | float \| None | `None` | --clim_sensi: overrides DOECLIM's doe_t2co (ECS) |
-| `--use_ssp534` | bool | `False` | --use_ssp534: DOECLIM parameters from doe_gcm_est_ssp534.csv |
+| `--doe_est` | str | `doe_gcm_est` | --doe_est=<name>: DOECLIM table dat/CMIP6/<name>.csv (e.g. a kappa-grid table) |
+| `--doe_eff` | float \| None | `None` | --doe_eff: efficacy of ocean heat uptake in DOECLIM (overrides the table) |
+| `--doe_rlam` | float \| None | `None` | --doe_rlam: DOECLIM land/sea-surface sensitivity ratio (overrides the table) |
+| `--use_ssp534` | bool | `False` | --use_ssp534: no effect on DOECLIM since doe_gcm_est.csv |
 | `--co2_only` | bool | `False` | --co2_only: DOECLIM driven by rfc_CO2 instead of erf_tot |
 | `--load_conc` | str \| None | `None` | --load_conc=all\|nco2: prescribed concentrations; "all" includes CO2, "nco2" keeps CO2 emission-driven |
 | `--load_AGAGE` | bool | `False` | --load_AGAGE: overwrite prescribed halogens with AGAGE data |
@@ -55,6 +58,9 @@ All options are given as `--name=value` flags (booleans `=1` / `=0`, `--cm6mdl=N
 | `--ctag` | str | `all` | --ctag: tag in the report file name <rname>_<case>_<ctag> |
 | `--climate_model` | str \| None | `None` | --climate_model: climate_model of the RCMIP3 rows (default version.RCMIP_CLIMATE_MODEL) |
 | `--ref_compat` | bool | `True` | --ref_compat=0: corrected behaviour instead of the deliberate quirks kept for the SCM4OPT v4.1 reference results (README: Reference compatibility) |
+| `--doe_heat_ref` | bool | `False` | --doe_heat_ref=1 (with --ref_compat=1): ocean heat diagnostics and their RCMIP3 export as in the SCM4OPT v4.1 reference results; default: the corrected ones (README: Reference compatibility) |
+| `--temp_ref` | bool | `False` | --temp_ref=1: RCMIP3 Surface Air/Ocean Temperature Change at the start of each year, as in the SCM4OPT v4.1 reference results; default: annual means |
+| `--ems_ref` | bool | `False` | --ems_ref=1: RCMIP3 Emissions rows as yearly means over the steps, as in the SCM4OPT v4.1 reference results; default: the annual input values (report.INPUT_EMISSIONS) |
 | `--rcmip_csv` | bool | `True` | with --rout3, also write the RCMIP3 template CSV |
 | `--rcmip_compat_ems` | bool | `False` | --rcmip_compat_ems=1: where CO2 is prescribed, the RCMIP3 rows Emissions\|CO2 and Emissions\|CO2\|Fossil and Industry hold the compatible emissions (scm_ems_co2_compat, scm_eind_co2_compat) instead of the scenario's input emissions |
 | `--report_csv` | bool | `True` | with --rout3, write the per-step report CSV (~27 MB per run) |

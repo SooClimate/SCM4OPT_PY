@@ -213,11 +213,15 @@ Lagged (t-1) terms are 0 at the first step: Q(-1) = TL(-1) = TS(-1) = 0, so
 the 1850 forcing acts as a step from zero.
 
 Options (--name=value flags, RunConfig):
-  --cm6mdl=<ESM>          parameters from doe_gcm_est_etminan.csv / _myhre.csv
-                          (--ch4rfc) or _ssp534.csv (--use_ssp534)
+  --cm6mdl=<ESM>          parameters from doe_gcm_est.csv (per-model SSP calibration,
+                          same for every --ch4rfc; --use_ssp534 no longer changes it)
   no --cm6mdl             hard-coded defaults
   --scen=ssp1..ssp5       hard-coded defaults, not the CSV
   --clim_sensi=<ECS>      overrides doe_t2co (ssp1..5 and --cm6mdl branches)
+  --doe_eff=<value>       efficacy of ocean heat uptake (overrides the table column doe_eff;
+                          a table without it gives 1, the original DOECLIM)
+  --doe_rlam=<value>      land/sea-surface sensitivity ratio (overrides doe_rlam; per ensemble
+                          member with --clim_sensi, so that the land feedback stays >= 0)
   --scen=tcre / tcre2     fixed parameter set
   --co2_only              DOECLIM forced by rfc_CO2 instead of erf_tot
 Derived values are computed from the raw parameters.
@@ -227,7 +231,7 @@ Derived values are computed from the raw parameters.
 
 DOECLIM parameters, named as the doe_* parameters without the prefix.
 
-Fields: `land_sea_hx_slope`, `land_sea_hx_offset`, `heatcap_seawater`, `area_earth`, `diffusivity_unit_conv`, `rf_2xco2`, `land_sens_ratio`, `secs_per_year`, `depth_bottom`, `sst_air_factor`, `heatcap_land`, `heatcap_mixed`, `frac_land`, `frac_ocean_deep`, `climate_sensitivity`, `diffusivity`, `tas_0`, `sst_0`, `nsteps`, `dt`, `area_ocean`, `c_num`, `c_den`, `feedback_land`, `feedback_sea`, `land_sea_hx`, `diffusivity_eff`, `tau_bottom`, `power_to_heat`, `tau_feedback_sea`, `tau_feedback_land`, `tau_diffusion`, `tau_hx_sea`, `tau_hx_land`, `ker_t0`, `ker_ta1`, `ker_tb1`, `ker_ta2`, `ker_tb2`, `ker_ta3`, `ker_tb3`, `ker`, `ker_last`, `mat_c`, `mat_b`, `mat_a`, `temp_d`, `temp`, `mat_b_inv`, `t_lo`, `ref_compat`
+Fields: `land_sea_hx_slope`, `land_sea_hx_offset`, `heatcap_seawater`, `area_earth`, `diffusivity_unit_conv`, `rf_2xco2`, `land_sens_ratio`, `secs_per_year`, `depth_bottom`, `sst_air_factor`, `heatcap_land`, `heatcap_mixed`, `frac_land`, `frac_ocean_deep`, `climate_sensitivity`, `diffusivity`, `ocean_efficacy`, `tas_0`, `sst_0`, `nsteps`, `dt`, `area_ocean`, `c_num`, `c_den`, `feedback_land`, `feedback_sea`, `land_sea_hx`, `diffusivity_eff`, `tau_bottom`, `power_to_heat`, `tau_feedback_sea`, `tau_feedback_land`, `tau_diffusion`, `tau_hx_sea`, `tau_hx_land`, `ker_t0`, `ker_ta1`, `ker_tb1`, `ker_ta2`, `ker_tb2`, `ker_ta3`, `ker_tb3`, `ker`, `ker_last`, `mat_c`, `mat_b`, `mat_a`, `temp_d`, `temp`, `mat_b_inv`, `t_lo`, `heat_ref`
 
 ### class `DoeclimStep`
 

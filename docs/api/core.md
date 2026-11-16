@@ -43,7 +43,7 @@ Fields: `O3Tradeff_mdl`, `O3Sradeff_mdl`, `POAradeff_mdl`, `SO4radeff_mdl`, `BCr
 
 ### class `RunConfig`
 
-Fields: `scen`, `psce`, `psrc`, `hsrc`, `land`, `lcov`, `rgn`, `csec`, `ems`, `cm6mdl`, `rname`, `use_ncycle`, `ch4rfc`, `nat_grp`, `tproj`, `thist`, `tyear`, `byear`, `dyear`, `rdc_rfc`, `rdc_lcc`, `zero_nature`, `clim_sensi`, `use_ssp534`, `co2_only`, `load_conc`, `load_AGAGE`, `load_NOAA`, `fix_conc`, `co2_conc_initial`, `lnd_fb_1850`, `norgrwth_pre1850`, `fol`, `case`, `minus_rfc`, `fraction`, `minus_ems`, `rdc_ems`, `rdc_mix`, `use_cm`, `reduce_after_cm`, `rout3`, `cout5`, `ctag`, `climate_model`, `ref_compat`, `rcmip_csv`, `rcmip_compat_ems`, `report_csv`, `first_year`, `last_year`, `chem`, `ocean`, `forcing`, `dat_dir`
+Fields: `scen`, `psce`, `psrc`, `hsrc`, `land`, `lcov`, `rgn`, `csec`, `ems`, `cm6mdl`, `rname`, `use_ncycle`, `ch4rfc`, `nat_grp`, `tproj`, `thist`, `tyear`, `byear`, `dyear`, `rdc_rfc`, `rdc_lcc`, `zero_nature`, `clim_sensi`, `doe_est`, `doe_eff`, `doe_rlam`, `use_ssp534`, `co2_only`, `load_conc`, `load_AGAGE`, `load_NOAA`, `fix_conc`, `co2_conc_initial`, `lnd_fb_1850`, `norgrwth_pre1850`, `fol`, `case`, `minus_rfc`, `fraction`, `minus_ems`, `rdc_ems`, `rdc_mix`, `use_cm`, `reduce_after_cm`, `rout3`, `cout5`, `ctag`, `climate_model`, `ref_compat`, `doe_heat_ref`, `temp_ref`, `ems_ref`, `rcmip_csv`, `rcmip_compat_ems`, `report_csv`, `first_year`, `last_year`, `chem`, `ocean`, `forcing`, `dat_dir`
 
 ### `n_steps(cfg)`
 
@@ -70,6 +70,11 @@ The effective configuration: the rcmip3 overrides and time horizons.
 ### `rcmip_sfx(cfg)`
 
 Suffix of the RCMIP3 input files: "" (1850 start) or "_1750" (--first_year=1750).
+
+### `heat_ref(cfg)`
+
+Ocean heat diagnostics and their export as in the reference results: --doe_heat_ref=1,
+unless --ref_compat=0.
 
 ### `config_from_flags(flags)`
 
@@ -140,7 +145,7 @@ Report symbols in report order.
 
 ### `per_step_names(reg=None)`
 
-### `check_registry(reg=None, mapping=None, known=frozenset({'doe_heatcontent', 'doe_heatflux'}))`
+### `check_registry(reg=None, mapping=None, known=frozenset())`
 
 Problems found in the registry: a list of strings (empty if none).
 
@@ -152,7 +157,7 @@ mapping : the RCMIP3 output mapping (report.load_output_mapping()); its conversi
 One row per reported RCMIP3 variable: registry unit, RCMIP unit, the factor
 implied by the units and the factor the export applies (scale x steps per year).
 
-### `check_rcmip_mapping(mapping, reg=None, produced=None, known=frozenset({'doe_heatcontent', 'doe_heatflux'}))`
+### `check_rcmip_mapping(mapping, reg=None, produced=None, known=frozenset())`
 
 Problems of the RCMIP3 export conversions (see rcmip_conversions).
 
@@ -176,7 +181,7 @@ The RCMIP3 output mapping with the reported rows, with the export's time scaling
 python3 -m scm4opt.core.registry [--all]: run the registry checks and print a
 summary (--all also shows the known RCMIP3 export issues). Exit code 1 on problems.
 
-Constants: `DAT_DIR`, `KINDS`, `KNOWN_RCMIP_ISSUES`, `PACKAGE_DATA_DIR`, `RCMIP_TOLERANCE`, `REGISTRY_CSV`, `REPORT_GROUPS`, `STEPS_PER_YEAR`, `TIME_BASES`
+Constants: `DAT_DIR`, `HEAT_REF_VARS`, `KINDS`, `KNOWN_RCMIP_ISSUES`, `PACKAGE_DATA_DIR`, `RCMIP_TOLERANCE`, `REGISTRY_CSV`, `REPORT_GROUPS`, `STEPS_PER_YEAR`, `TIME_BASES`
 
 
 ## `scm4opt.core.sets`

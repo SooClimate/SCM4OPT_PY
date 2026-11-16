@@ -8,7 +8,7 @@ coupled climate model: carbon cycle (land, ocean, atmosphere), atmospheric chemi
 radiative forcing and the DOECLIM energy-balance model, at a 1/6-year time step.
 It runs scenario experiments (contribution analysis, RCMIP3) and parameter ensembles.
 
-Version 4.1.1.
+Version 4.2.0.
 
 ## Documentation
 
@@ -105,15 +105,23 @@ behaviour instead:
   box integration, so ocean and atmosphere carbon are mass-consistent (the reference
   form loses about 2 GtC by 2100);
 * Hector ocean with `--scen=tcre/tcre2`: the transport rates are recomputed;
-* ocean heat diagnostics: the mixed-layer heat uptake is a flux in W/m2 and the heat
-  content is the sum of the mixed-layer and interior heat (temperatures are unchanged);
-* RCMIP3 export: ocean heat content and uptake converted with the factors implied by
-  their units (1e22 J = 10 ZJ; the uptake as an annual mean); yearly means over all
-  steps and every row kept;
+* RCMIP3 export: yearly means over all steps and every row kept;
 * the temperature derivatives of the OH and photolysis attribution helpers.
 
 Submitted RCMIP3 results use the default. `tests/test_compat.py` checks the corrected
 branches.
+
+The ocean heat diagnostics are corrected in both modes: the mixed-layer
+heat uptake is a flux in W/m2, the heat content is the sum of the mixed-layer and
+interior heat, and the RCMIP3 export converts both to ZJ (x10) with the uptake as an
+annual mean (temperatures and all other outputs are unchanged). `--doe_heat_ref=1`
+restores the former heat diagnostics and their export, as in the RCMIP3 v3.0.1
+submission. The export also reports the temperatures as annual means and the total
+heat uptake (ocean plus land, `Heat Uptake`); `--temp_ref=1` restores the
+start-of-year temperatures of the v3.0.1 submission. The emission rows hold the annual
+input values (the steps interpolate between them, so yearly means moved part of a pulse
+or step change into the year before); `--ems_ref=1` restores those yearly means, as in
+the v3.0.1 submission.
 
 ## Tests
 
