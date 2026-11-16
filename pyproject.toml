@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scm4opt"
-version = "4.1.1"
+version = "4.2.0"
 description = "SCM4OPT: Simple Climate Model for OPTimization (Python version)"
 readme = "README.md"
 license = "GPL-3.0-or-later"

@@ -38,14 +38,17 @@
 #   for y in 1940 1950 1960 1970 1980 1990 2000 2010 2020 2030 2040 2050; do
 #       qsub -N pb${y} -v tyear=${y},ptype=periodb ./scm4opt/run_period_py.sh
 #   done
+#   qsub -v tyear=tAll,force=0 period_py.sh   # continue a job that was stopped
 # Optional environment: tyear (year or tAll), ptype (period or periodb), njobs (parallel
-# jobs), nmem (members, default 1000), PYTHON (interpreter, default python3),
-# mdl_dir (output folder).
+# jobs), nmem (members, default 1000), PYTHON (interpreter, default python3), force (1,
+# default: delete the joblog and the member files of the period first, so that every job
+# runs; 0: skip the jobs of the joblog), mdl_dir (output folder).
 #
 # Output in rsl_dir (default csv_<ptype>_<year>_py/ under $mdl_dir or the current
 # folder): ${rsl_dir}WORLD/COMB_IAMC_SSP1_19_<ems>_EMISS_IND_<case>_<ctag>.csv, one per
-# run and member (the --cout5 report of scm4opt); joblog.txt in ${tmp_dir}. A rerun
-# with the same year skips the jobs that already finished (parallel --resume).
+# run and member (the --cout5 report of scm4opt); joblog.txt in ${tmp_dir}. A run
+# deletes the earlier results of its period; with force=0 it skips the jobs that already
+# finished instead (parallel --resume), also the failed ones.
 
 year="${1:-${tyear:-2020}}"
 ptype="${2:-${ptype:-period}}"
@@ -87,6 +90,13 @@ member_lines() {
 mkdir -p "${rsl_dir}/WORLD/"
 export tmp_dir="${tmp_dir}${ptype}_${year}_py/"
 mkdir -p "${tmp_dir}"
+# force=1 (default): run every job again (delete the joblog and the member files of this
+# period); force=0 continues from the joblog
+if [ "${force:-1}" = "1" ]; then
+    echo "force: deleting ${tmp_dir}joblog.txt and ${rsl_dir}WORLD/*.csv"
+    rm -f "${tmp_dir}joblog.txt"
+    find "${rsl_dir}WORLD/" -maxdepth 1 -name '*.csv' -delete
+fi
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1
 member_lines > "${tmp_dir}members.txt"
 

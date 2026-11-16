@@ -244,13 +244,18 @@ few known quirks. `--ref_compat=0` uses the corrected behaviour:
 
 * OSCAR ocean: the air-sea flux is mass-consistent with the box integration;
 * Hector ocean with `--scen=tcre/tcre2`: transport rates recomputed;
-* ocean heat diagnostics: mixed-layer heat uptake in W/m2, heat content = mixed + interior;
-* RCMIP3 export: ocean heat content and uptake converted with the factors implied by their
-  units; yearly means over all steps; all rows kept;
+* RCMIP3 export: yearly means over all steps; all rows kept;
 * the temperature derivatives of the OH and photolysis attribution helpers.
 
 Temperatures, concentrations and forcing differ only through the ocean carbon flux (about
 0.6 ppm CO2 by 2100 in ssp245). Published RCMIP3 results use the default.
+
+The ocean heat diagnostics are corrected in both modes: the mixed-layer heat uptake is a
+flux in W/m2, the heat content is the sum of the mixed-layer and interior heat, and the
+RCMIP3 export converts both to ZJ (x10) with the uptake as an annual mean. They have no
+effect on temperatures or any other output. `--doe_heat_ref=1` restores the former heat
+diagnostics and their export (mixed-layer uptake 6x too small against the interior one),
+as in the submitted SCM4OPT(PY)v4.0 RCMIP3 results.
 
 ---
 

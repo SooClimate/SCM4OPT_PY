@@ -372,7 +372,7 @@ Write <rout3>/<rname>_<case>_<ctag>.csv (rout3: a folder, with or without a trai
 
 Write the contribution report (one row per model step); returns the path.
 
-### `load_output_mapping(path=None, ref_compat=True, first_year=1850)`
+### `load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=False, temp_ref=False, ems_ref=False)`
 
 output_mapping.csv rows with rpt_out == 1 (the reported outputs).
 
@@ -380,11 +380,18 @@ first_year : 1750 (--first_year=1750): the concentration offsets rpt_var0 of the
              in conc_mapping_1750.csv are replaced by their 1750 values (the reference
              concentrations of the model's anomalies in that mode).
 
-ref_compat : the export of the reference submission files. False: the variables of
-             varregistry.KNOWN_RCMIP_ISSUES (ocean heat content and uptake) get the
-             scale implied by their registry and RCMIP units, and are no longer
-             summed per year like per-step amounts (PER_STEP_COMPAT): a rate is
-             exported as its annual mean.
+heat_ref, ref_compat : with both (--doe_heat_ref=1 --ref_compat=1), the ocean heat
+             content and uptake (varregistry.HEAT_REF_VARS) are exported as in the
+             reference submission files: scale 1 (1e22 J as ZJ) and the uptake summed
+             per year like a per-step amount (PER_STEP_COMPAT). Otherwise they get the
+             scale of output_mapping.csv (x10, as implied by their registry and RCMIP
+             units) and the uptake, a rate, is exported as its annual mean.
+             Heat Uptake (ocean + land, doe_heatflux_tot) is reported only without them.
+temp_ref   : Surface Air / Ocean Temperature Change (ANNUAL_MEAN_TEMPS) at the start of
+             each year, as in the reference submission files (--temp_ref=1); default:
+             their annual means.
+ems_ref    : input emissions (INPUT_EMISSIONS) as yearly means over the steps, as in the
+             reference submission files (--ems_ref=1); default: the annual input values.
 
 ### `template_columns(path=None)`
 
@@ -403,11 +410,12 @@ r_compat : as the SCM4OPT v4.1 reference submission files (default: --ref_compat
            yearly means of report parameters skip zero-valued steps, and parameters
            that are zero everywhere get no row; False averages all steps and keeps
            every row.
-The mapping defaults to load_output_mapping(ref_compat=--ref_compat).
+The mapping defaults to load_output_mapping(ref_compat=--ref_compat,
+heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref).
 
 ### `write_rcmip_csv(rep, inp, out_dir, **kw)`
 
 Write SCM4OPTv40_rcmip_phase3_<scenario>_<case>.csv in out_dir; returns the path.
 
-Constants: `CO2_GTC_TO_MT`, `COMPAT_EMS_ROWS`, `COUT5_SYMBOLS`, `DAT_DIR`, `DT`, `HALO`, `HALO_HFC`, `HALO_ODS`, `HALO_PFC`, `KNOWN_RCMIP_ISSUES`, `LAND_TYPE`, `NCYCLE_SYMBOLS`, `PER_STEP_COMPAT`, `RCMIP_CLIMATE_MODEL`, `RCMIP_FILE_PREFIX`, `REGION_11`, `REPORT_PARAMETERS`, `REPORT_SYMBOLS`, `SCENARIOMIP_CONC`
+Constants: `ANNUAL_MEAN_TEMPS`, `CO2_GTC_TO_MT`, `COMPAT_EMS_ROWS`, `COUT5_SYMBOLS`, `DAT_DIR`, `DT`, `HALO`, `HALO_HFC`, `HALO_ODS`, `HALO_PFC`, `HEAT_REF_VARS`, `INPUT_EMISSIONS`, `LAND_TYPE`, `NCYCLE_SYMBOLS`, `PER_STEP_COMPAT`, `RCMIP_CLIMATE_MODEL`, `RCMIP_FILE_PREFIX`, `REGION_11`, `REPORT_PARAMETERS`, `REPORT_SYMBOLS`, `SCENARIOMIP_CONC`
 
