@@ -8,13 +8,13 @@ coupled climate model: carbon cycle (land, ocean, atmosphere), atmospheric chemi
 radiative forcing and the DOECLIM energy-balance model, at a 1/6-year time step.
 It runs scenario experiments (contribution analysis, RCMIP3) and parameter ensembles.
 
-Version 4.2.0.
+Version 4.2.1.
 
 ## Documentation
 
-`docs/`: the [user guide](docs/user_guide.md), the [developer guide](docs/developer_guide.md),
-and references generated from the code: [options](docs/options.md),
-[variables](docs/variables.md) and the [API](docs/api/README.md).
+`docs/`: the [user guide](https://github.com/SooClimate/SCM4OPT_PY/blob/main/docs/user_guide.md), the [developer guide](https://github.com/SooClimate/SCM4OPT_PY/blob/main/docs/developer_guide.md),
+and references generated from the code: [options](https://github.com/SooClimate/SCM4OPT_PY/blob/main/docs/options.md),
+[variables](https://github.com/SooClimate/SCM4OPT_PY/blob/main/docs/variables.md) and the [API](https://github.com/SooClimate/SCM4OPT_PY/blob/main/docs/api/README.md).
 
 ## Install
 
