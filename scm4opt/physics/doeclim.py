@@ -12,11 +12,15 @@ Lagged (t-1) terms are 0 at the first step: Q(-1) = TL(-1) = TS(-1) = 0, so
 the 1850 forcing acts as a step from zero.
 
 Options (--name=value flags, RunConfig):
-  --cm6mdl=<ESM>          parameters from doe_gcm_est_etminan.csv / _myhre.csv
-                          (--ch4rfc) or _ssp534.csv (--use_ssp534)
+  --cm6mdl=<ESM>          parameters from doe_gcm_est.csv (per-model SSP calibration,
+                          same for every --ch4rfc; --use_ssp534 no longer changes it)
   no --cm6mdl             hard-coded defaults
   --scen=ssp1..ssp5       hard-coded defaults, not the CSV
   --clim_sensi=<ECS>      overrides doe_t2co (ssp1..5 and --cm6mdl branches)
+  --doe_eff=<value>       efficacy of ocean heat uptake (overrides the table column doe_eff;
+                          a table without it gives 1, the original DOECLIM)
+  --doe_rlam=<value>      land/sea-surface sensitivity ratio (overrides doe_rlam; per ensemble
+                          member with --clim_sensi, so that the land feedback stays >= 0)
   --scen=tcre / tcre2     fixed parameter set
   --co2_only              DOECLIM forced by rfc_CO2 instead of erf_tot
 Derived values are computed from the raw parameters.
@@ -31,7 +35,7 @@ from scipy.special import ndtr
 from ..core.config import DAT_DIR, data_path
 from ..core.constants import DT
 from ..core.errors import ModelBoundsError
-from ..core.config import RunConfig, n_steps
+from ..core.config import RunConfig, heat_ref, n_steps
 
 DOE_PI = 3.14159265358979323846264338327950288
 
@@ -53,6 +57,8 @@ DEFAULTS = dict(
     frac_ocean_deep=0.95,            # ocean fractional area below 60m
     climate_sensitivity=3.0,            # equilibrium climate sensitivity, K
     diffusivity=0.55,          # ocean vertical diffusivity, cm2/s
+    ocean_efficacy=1.0,        # efficacy of ocean heat uptake (doe_eff): the SST equation feels
+                               # efficacy x the interior heat flux, the ocean stores the flux itself
     tas_0=0.0,
     sst_0=0.0,
 )
@@ -61,7 +67,8 @@ TCRE = dict(land_sea_hx_slope=0.0015, land_sea_hx_offset=7.9251, land_sens_ratio
             heatcap_mixed=7.8000, rf_2xco2=3.7000, climate_sensitivity=2.6122, diffusivity=0.0100)
 _CSV_COLS = {"land_sea_hx_slope": "doe_ak", "land_sea_hx_offset": "doe_bk", "heatcap_seawater": "doe_csw", "rf_2xco2": "doe_q2co",
              "land_sens_ratio": "doe_rlam", "sst_air_factor": "doe_bsi", "heatcap_land": "doe_cal", "heatcap_mixed": "doe_cas",
-             "climate_sensitivity": "doe_t2co", "diffusivity": "doe_kappa", "tas_0": "T0", "sst_0": "ST0"}
+             "climate_sensitivity": "doe_t2co", "diffusivity": "doe_kappa", "ocean_efficacy": "doe_eff",
+             "tas_0": "T0", "sst_0": "ST0"}
 
 
 def erf(x):
@@ -88,6 +95,7 @@ class DoeclimParams:
     frac_ocean_deep: float
     climate_sensitivity: float
     diffusivity: float
+    ocean_efficacy: float
     tas_0: float
     sst_0: float
     nsteps: int
@@ -125,7 +133,8 @@ class DoeclimParams:
     temp: float
     mat_b_inv: np.ndarray
     t_lo: float = -5.0         # lower bound of tas / temp_sst [K]
-    ref_compat: bool = True    # heat diagnostics as in the reference results (doeclim_step)
+    heat_ref: bool = False     # heat diagnostics as in the reference results (doeclim_step;
+                               # config.heat_ref: --doe_heat_ref=1 with --ref_compat=1)
 
 
 def _derive(r, nsteps, dt):
@@ -196,11 +205,11 @@ def _derive(r, nsteps, dt):
         1.0 / tcs**2 + bsi**2 / tks**2 + 2.0 * bsi / tcs / tks + bsi / tkl / tks,
     ]) * (dt**2 / 12.0)
     # Matrices of B*T(i+1) = Q(i) + A*T(i), T = (TL, TS) (Eqs. 2.3.24, 2.3.27, TK07)
-    fso_dif = r["frac_ocean_deep"] * (dt / d["tau_diffusion"])**0.5
+    fso_dif = r["ocean_efficacy"] * r["frac_ocean_deep"] * (dt / d["tau_diffusion"])**0.5
     b = np.array([1.0 + dt / (2.0 * tcl) + dt / (2.0 * tkl),
                   -dt / (2.0 * tkl) * bsi,
                   -dt / (2.0 * tks),
-                  1.0 + dt / (2.0 * tcs) + dt / (2.0 * tks) * bsi + 2.0 * r["frac_ocean_deep"] * (dt / d["tau_diffusion"])**0.5])
+                  1.0 + dt / (2.0 * tcs) + dt / (2.0 * tks) * bsi + 2.0 * fso_dif])
     a = np.array([1.0 - dt / (2.0 * tcl) - dt / (2.0 * tkl),
                   dt / (2.0 * tkl) * bsi,
                   dt / (2.0 * tks),
@@ -220,11 +229,14 @@ def load_doeclim_params(cfg=None, nsteps=None):
     cfg = cfg or RunConfig()
     nsteps = n_steps(cfg) if nsteps is None else nsteps
     return replace(_doeclim_params(nsteps, cfg.cm6mdl, cfg.scen, cfg.ch4rfc, cfg.use_ssp534,
-                                   cfg.clim_sensi, cfg.dat_dir), ref_compat=cfg.ref_compat)
+                                   cfg.clim_sensi, cfg.dat_dir, doe_est=cfg.doe_est,
+                                   doe_eff=cfg.doe_eff, doe_rlam=cfg.doe_rlam),
+                   heat_ref=heat_ref(cfg))
 
 
 def _doeclim_params(nsteps, cm6mdl="NorESM2-MM", scen="contrib", ch4rfc="etminan",
-                        use_ssp534=False, clim_sensi=None, dat_dir=DAT_DIR, dt=DT):
+                        use_ssp534=False, clim_sensi=None, dat_dir=DAT_DIR, dt=DT,
+                        doe_est="doe_gcm_est", doe_eff=None, doe_rlam=None):
     """DOECLIM parameters for one configuration.
 
     nsteps : number of model steps (card(t)); the kernel depends on it.
@@ -234,18 +246,23 @@ def _doeclim_params(nsteps, cm6mdl="NorESM2-MM", scen="contrib", ch4rfc="etminan
         if clim_sensi is not None:
             r["climate_sensitivity"] = clim_sensi
     elif cm6mdl is not None:
-        name = ("doe_gcm_est_ssp534.csv" if use_ssp534 else
-                "doe_gcm_est_etminan.csv" if ch4rfc == "etminan" else "doe_gcm_est_myhre.csv")
+        name = f"{doe_est}.csv"    # one table for every ch4rfc (--doe_est); use_ssp534 no longer selects one
         df = pd.read_csv(data_path(dat_dir, "CMIP6", name), index_col=0)
         if cm6mdl not in df.index:
             raise ValueError(f"unknown --cm6mdl={cm6mdl!r} in {name}; options: {list(df.index)}")
         row = df.loc[cm6mdl]
         for k, col in _CSV_COLS.items():
             r[k] = float(row[col]) if col in row.index else 0.0   # missing columns -> 0
+        if not r["ocean_efficacy"]:    # tables without doe_eff (or 0): no efficacy, 1
+            r["ocean_efficacy"] = 1.0
         if clim_sensi is not None:
             r["climate_sensitivity"] = clim_sensi
     if scen in ("tcre", "tcre2"):
         r.update(TCRE)
+    if doe_eff is not None:
+        r["ocean_efficacy"] = doe_eff
+    if doe_rlam is not None:
+        r["land_sens_ratio"] = doe_rlam
     return DoeclimParams(**r, nsteps=nsteps, dt=dt, **_derive(r, nsteps, dt))
 
 
@@ -321,27 +338,29 @@ def doeclim_step(p, prev, drivers):
     DQ2 = 0.5 * dt / p.heatcap_mixed * (QO + QO1) + QC2
     hist = TS_hist[:n]
     # sum over t1 < t of TS(t1) * Ker(t1 + (nsteps - ord(t)))
-    DPAST2 = float(hist @ p.ker[N - n - 1:N - 1]) * p.frac_ocean_deep * (dt / p.tau_diffusion)**0.5
+    DPAST2 = (float(hist @ p.ker[N - n - 1:N - 1]) * p.ocean_efficacy * p.frac_ocean_deep
+              * (dt / p.tau_diffusion)**0.5)
     DPAST1 = 0.0                                    # doe_DPAST1.fx = 0
     DTEAUX1 = p.mat_a[0] * TL1 + p.mat_a[1] * TS1
     DTEAUX2 = p.mat_a[2] * TL1 + p.mat_a[3] * TS1
     TL = p.mat_b_inv[0] * (DQ1 + DPAST1 + DTEAUX1) + p.mat_b_inv[1] * (DQ2 + DPAST2 + DTEAUX2)
     TS = p.mat_b_inv[2] * (DQ1 + DPAST1 + DTEAUX1) + p.mat_b_inv[3] * (DQ2 + DPAST2 + DTEAUX2)
     tas = p.frac_land * TL + (1.0 - p.frac_land) * p.sst_air_factor * TS
-    # ocean heat uptake (Eq. 2.7 EK05 / 2.3.13 TK07). Reference behaviour (p.ref_compat):
-    # hf_mixed is the mixed-layer heat taken up during the step (W yr/m2, not divided by
-    # dt), so heat_mixed is dt (1/6) times too small, and heatcontent sums heatflux
-    # without dt (its interior part 6x too large). --ref_compat=0: hf_mixed in W/m2,
-    # heatcontent = heat_mixed + heat_interior. The frac_ocean_deep factors of the
+    # ocean heat uptake (Eq. 2.7 EK05 / 2.3.13 TK07): hf_mixed in W/m2 (the heat taken up
+    # during the step divided by dt; the original DOECLIM has a 1-yr step), heatcontent =
+    # heat_mixed + heat_interior. Reference behaviour (p.heat_ref,
+    # --doe_heat_ref=1): hf_mixed is the heat of the step (W yr/m2, not divided by dt), so
+    # heat_mixed is dt (1/6) times too small, and heatcontent sums heatflux without dt (its
+    # interior part 6x too large). The frac_ocean_deep factors of the
     # interior terms are those of the DOECLIM equations in both cases.
-    hf_mixed = p.heatcap_mixed * (TS - TS1) / (1.0 if p.ref_compat else dt)
+    hf_mixed = p.heatcap_mixed * (TS - TS1) / (1.0 if p.heat_ref else dt)
     # sum over t1 < t of TS(t1) * Ker(t1 + (nsteps - ord(t) + 1))
     hf_interior = (p.heatcap_mixed * p.frac_ocean_deep / (p.tau_diffusion * dt)**0.5
                    * (2.0 * TS - float(hist @ p.ker[N - n:N])))
     heat_mixed = (q.heat_mixed if q else 0.0) + hf_mixed * (p.power_to_heat * dt)
     heat_interior = (q.heat_interior if q else 0.0) + hf_interior * (p.frac_ocean_deep * p.power_to_heat * dt)
     heatflux = (hf_mixed + p.frac_ocean_deep * hf_interior) * p.power_to_heat
-    if p.ref_compat:
+    if p.heat_ref:
         heatcontent = 0.0 if q is None else q.heatcontent + heatflux
     else:
         heatcontent = heat_mixed + heat_interior    # = step sum of heatflux * dt

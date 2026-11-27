@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run every RCMIP3 experiment (rcmip3_all_scenarios, 135) as an ensemble with the Python
+# Run every RCMIP3 experiment (rcmip3_all_scenarios, 145) as an ensemble with the Python
 # model, one experiment after the other, on a desktop. Each experiment is one call of
 #   python3 -m scm4opt.ensemble --rname=<experiment> ...
 # which runs the 500 ensemble members in parallel with GNU parallel and adds the
@@ -152,7 +152,7 @@ while IFS= read -r rname; do
     case ${rc} in
         0) ok=$((ok + 1));           echo "    ok (${dt} s)" | tee -a "${log}" ;;
         3) skipped=$((skipped + 1)); skipped_list="${skipped_list} ${rname}"
-           echo "    skipped: missing inputs" | tee -a "${log}" ;;
+           echo "    skipped: missing inputs, or no 1750 version" | tee -a "${log}" ;;
         4) failed=$((failed + 1));   failed_list="${failed_list} ${rname}"
            echo "    STOPPED: the Python cannot run the model (see above)" | tee -a "${log}"
            break ;;
@@ -164,7 +164,7 @@ ${scenarios}
 EOF
 
 {
-    echo "summary: ${ok} ok, ${failed} failed, ${skipped} skipped (missing inputs)," \
+    echo "summary: ${ok} ok, ${failed} failed, ${skipped} skipped (missing inputs or no 1750 version)," \
          "${done_before} already done"
     [ -n "${failed_list}" ] && echo "  failed:${failed_list}"
     [ -n "${skipped_list}" ] && echo "  skipped:${skipped_list}"

@@ -26,7 +26,7 @@ import numpy as np
 
 from ..core.config import ForcingOptions, nat_grp_of
 from ..core.constants import DT
-from .chemistry import BASELINES
+from .chemistry import baselines as _baselines
 from .forcing_data import ALPHA_LCC_PARAM, ALPHA_LCC_REG_PARAM, RADEFF_HALO
 from ..scenarios.rcmip3_data import LOG_CO2_RNAMES
 from ..core.sets import FHALO, HALO, HALO_CFC, HALO_HFC, HALO_ODS, HALO_PFC, LAND_TYPE, MHALO, REGION_11
@@ -202,7 +202,7 @@ def load_forcing_params(cfg=None, efficacy=None, baselines=None):
     baselines: CO2/CH4/N2O baseline overrides)."""
     cfg = cfg or RunConfig()
     return _forcing_params(cfg.forcing, cfg.ch4rfc, cfg.rname, nat_grp_of(cfg), efficacy,
-                           baselines)
+                           baselines or _baselines(cfg.ch4rfc, cfg.first_year))
 
 
 def _forcing_params(opts=None, ch4rfc="etminan", rname=None, nat_grp="default",
@@ -213,7 +213,7 @@ def _forcing_params(opts=None, ch4rfc="etminan", rname=None, nat_grp="default",
     baselines : optional CO2_init/CH4_0/... dict replacing chemistry's BASELINES[ch4rfc]
     """
     o = opts or ForcingOptions()
-    b = baselines or pick(BASELINES, ch4rfc, "--ch4rfc")
+    b = baselines or _baselines(ch4rfc)
     F2x_etminan = (-2.4e-7 * b["co2_init"]**2 + 7.2e-4 * b["co2_init"]
                    - 2.1e-4 * b["n2o_init"] + 5.36) * np.log(2)
     RF_ref1 = pick(CLOUD_EFRF, o.CLOUDerf_mdl, "--CLOUDerf_mdl")
@@ -389,6 +389,7 @@ class ForcingDrivers:
     solar: float              # rfc_solar(n)
     dust: float               # rfc_DUST(n)
     d_ebb_bc: float = 0.0     # biomass-burning BC anomaly
+    pi_ref: dict | None = None  # --pi_ref: forcing values subtracted (rfc_* name -> W/m2)
 
 
 def forcing_step(p, drivers):
@@ -402,6 +403,7 @@ def forcing_step(p, drivers):
     land_cover : land_cover_WORLD(n) (11, 5) [Mha]
     con, volc, solar, dust : rfc_con / rfc_volc / rfc_solar / rfc_DUST(n) [W/m2]
     d_ebb_bc   : biomass-burning BC anomaly added to ems_bc for BC on snow
+    pi_ref     : --pi_ref, {rfc_* name: value} subtracted from those components (pi_reference)
     Returns a ForcingStep; its erf_tot is DOECLIM's forcing at n.
     """
     D_CO2, c, ems_bc, land_cover, con, volc, solar, dust, d_ebb_bc = (
@@ -456,7 +458,22 @@ def forcing_step(p, drivers):
     f.rfc_LCC_rgn = contrib.sum(axis=1)
     f.rfc_LCC_lnd = contrib.sum(axis=0)
     f.rfc_LCC = 0.0 if p.lcc_zero else float(f.rfc_LCC_rgn.sum())
+    if drivers.pi_ref:
+        for name, value in drivers.pi_ref.items():
+            setattr(f, name, getattr(f, name) - value)
     return _finish(p, f)
+
+
+def pi_reference(p, pc, f0, chem0):
+    """--pi_ref: the forcing of the pre-industrial state of an idealised experiment, from the
+    first step (f0, chem0): CO2, CH4, N2O and stratospheric H2O, and the CH4 and N2O terms of
+    the tropospheric and stratospheric O3 (whose first step is not computed from them). The
+    forcing of the experiment is then relative to its pre-industrial state, whatever the
+    reference concentrations of the forcing formulas (--ch4rfc)."""
+    return dict(rfc_CO2=f0.rfc_CO2, rfc_CH4=f0.rfc_CH4, rfc_N2O=f0.rfc_N2O,
+                rfc_H2Os=f0.rfc_H2Os,
+                rfc_O3t=p.radeff_o3t * pc.chi_o3t_ch4 * np.log(1 + chem0.D_CH4 / pc.ch4_0),
+                rfc_O3s=p.radeff_o3s * pc.chi_o3s_n2o * chem0.D_N2O_lag)
 
 
 def _halo_sums(f):

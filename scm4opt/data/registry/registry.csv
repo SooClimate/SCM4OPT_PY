@@ -123,6 +123,7 @@ frac_land,parameter,doeclim,,1,none,Land fraction of the Earth surface,Kriegler 
 frac_ocean_deep,parameter,doeclim,,1,none,Fraction of ocean area deeper than 60 m (diffusive interior),Kriegler (2005); Tanaka and Kriegler (2007),,
 climate_sensitivity,parameter,doeclim,,K,none,Equilibrium climate sensitivity to CO2 doubling,Kriegler (2005); Tanaka and Kriegler (2007),,
 diffusivity,parameter,doeclim,,cm2/s,none,Vertical ocean heat diffusivity,Kriegler (2005); Tanaka and Kriegler (2007),,
+ocean_efficacy,parameter,doeclim,,1,none,Efficacy of ocean heat uptake: the SST equation feels efficacy times the heat flux into the interior ocean (1: original DOECLIM),Held et al. (2010); Winton et al. (2010); Geoffroy et al. (2013),,
 tas_0,parameter,doeclim,,K,none,"Initial global surface air temperature anomaly (read from CSV, not used by the equations)",Kriegler (2005); Tanaka and Kriegler (2007),,
 sst_0,parameter,doeclim,,K,none,"Initial sea-surface temperature anomaly (read from CSV, not used by the equations)",Kriegler (2005); Tanaka and Kriegler (2007),,
 nsteps,parameter,doeclim,,1,none,Number of model time steps (length of the diffusion kernel),Kriegler (2005); Tanaka and Kriegler (2007),,
@@ -236,8 +237,10 @@ decay_0_p,parameter,land,,GtC/step,per_step,"Initial (1850) plant decay flux, de
 decay_0_h,parameter,land,,GtC/step,per_step,"Initial (1850) detritus decay flux, derived from the steady-state pool balance",,,
 decay_0_s,parameter,land,,GtC/step,per_step,"Initial (1850) soil decay flux, derived from the steady-state pool balance",,,
 fert_sigmoid_only,parameter,land,,1,none,Switch (boolean): use the sigmoidal fertilisation form only (abrupt-0p5xCO2 runs),,,
-co2_ref,parameter,land,,ppm,none,Reference (1850) CO2 concentration of the fertilisation functions (284 ppm),,,
+co2_ref,parameter,land,,ppm,none,Reference CO2 concentration of the fertilisation functions: the initial CO2 (284 ppm; 278.00745 ppm with --first_year=1750),,,
 co2_npp_zero,parameter,land,,ppm,none,CO2 concentration at which NPP is zero in the sigmoidal fertilisation form (31 ppm),,,
+fb_1850,parameter,land,,1,none,"--first_year=1750: start of the land feedbacks (none, fert = CO2 fertilisation from 1850 relative to the simulated 1850 CO2, both = also the temperature feedbacks from 1850)",,,
+no_regrowth_frac_pre1850,parameter,land,,1,none,--first_year=1750: non-regrowing fraction of the land-use emissions before 1850 (default 1; empty = no_regrowth_frac),,,
 alpha_mld,parameter,ocean_oscar,,1,none,Amplitude of the relative mixed-layer depth response to SST change,Joos et al. (1996),,
 gamma_mld,parameter,ocean_oscar,,1/K,none,Exponential sensitivity of mixed-layer depth to SST anomaly,Joos et al. (1996),,
 gas_exchange_rate,parameter,ocean_oscar,,1/yr,per_year,Air-sea gas-exchange coefficient,Joos et al. (1996),,
@@ -457,16 +460,17 @@ doe_DQ2,output,doeclim,t,K,state,Sea-row forcing term of the temperature system 
 doe_DTEAUX1,output,doeclim,t,K,state,Land-row term A*T(n-1) of the temperature system,Kriegler (2005); Tanaka and Kriegler (2007),,
 doe_DTEAUX2,output,doeclim,t,K,state,Sea-row term A*T(n-1) of the temperature system,Kriegler (2005); Tanaka and Kriegler (2007),,
 doe_heat_interior,output,doeclim,t,1e22 J,state,Interior (sub-mixed-layer) ocean heat content anomaly from 1850 (accumulated with frac_ocean_deep applied twice),Kriegler (2005); Tanaka and Kriegler (2007),321,variable
-doe_heat_mixed,output,doeclim,t,6e22 J,state,"Mixed-layer heat content anomaly from 1850; value is the true anomaly in 1e22 J times dt (1/6), i.e. 6x too small. Corrected with --ref_compat=0.",Kriegler (2005); Tanaka and Kriegler (2007),320,variable
-doe_heatcontent,output,doeclim,t,1e22 J,state,"Ocean heat content anomaly from 1850, the step sum of doe_heatflux (nominally 1e22 J; known defect: the interior part is summed without dt, i.e. 6x too large, the mixed part is correct). Corrected with --ref_compat=0: heat_mixed + heat_interior.",Kriegler (2005); Tanaka and Kriegler (2007),323,variable
-doe_heatflux,output,doeclim,t,1e22 J/yr,per_year,"Total ocean heat uptake rate (mixed layer + frac_ocean_deep * interior); interior part in 1e22 J/yr, mixed part counted as 1e22 J per step (6x too small as a rate). With --ref_compat=0 the mixed-layer part is a rate (W/m2) and the RCMIP3 export uses x10 and the annual mean.",Kriegler (2005); Tanaka and Kriegler (2007),322,variable
+doe_heat_mixed,output,doeclim,t,1e22 J,state,"Mixed-layer heat content anomaly from 1850 (with --doe_heat_ref=1: the true anomaly times dt (1/6), i.e. 6x too small, as in the reference results).",Kriegler (2005); Tanaka and Kriegler (2007),320,variable
+doe_heatcontent,output,doeclim,t,1e22 J,state,"Ocean heat content anomaly from 1850, doe_heat_mixed + doe_heat_interior (the step sum of doe_heatflux * dt). With --doe_heat_ref=1 as in the reference results: the step sum of doe_heatflux without dt (interior part 6x too large).",Kriegler (2005); Tanaka and Kriegler (2007),323,variable
+doe_heatflux,output,doeclim,t,1e22 J/yr,per_year,"Total ocean heat uptake rate (mixed layer + frac_ocean_deep * interior); exported to RCMIP3 x10 (ZJ/yr) as the annual mean. With --doe_heat_ref=1 as in the reference results: the mixed part counted as 1e22 J per step (6x too small as a rate), exported x1 and summed per year.",Kriegler (2005); Tanaka and Kriegler (2007),322,variable
 doe_heatflux_interior,output,doeclim,t,W/m2,state,Heat flux into the interior ocean per m2 of ocean area (incl. frac_ocean_deep),Kriegler (2005); Tanaka and Kriegler (2007),317,variable
-doe_heatflux_mixed,output,doeclim,t,W yr/m2/step,per_step,"Heat taken up by the mixed layer during the step, heatcap_mixed * (SST(n) - SST(n-1)); equals dt times the flux in W/m2. With --ref_compat=0 divided by dt (W/m2).",Kriegler (2005); Tanaka and Kriegler (2007),316,variable
+doe_heatflux_mixed,output,doeclim,t,W/m2,state,"Heat flux into the mixed layer per m2 of ocean area, heatcap_mixed * (SST(n) - SST(n-1)) / dt. With --doe_heat_ref=1 as in the reference results: not divided by dt (the heat of the step in W yr/m2).",Kriegler (2005); Tanaka and Kriegler (2007),316,variable
 doe_QC1,output,doeclim,t,K,state,Land-row Hammer-Hollingsworth forcing correction term,Kriegler (2005); Tanaka and Kriegler (2007),,
 doe_QC2,output,doeclim,t,K,state,Sea-row Hammer-Hollingsworth forcing correction term,Kriegler (2005); Tanaka and Kriegler (2007),,
 doe_QL,output,doeclim,t,W/m2,state,Radiative forcing over land (equal to the global forcing),Kriegler (2005); Tanaka and Kriegler (2007),,
 doe_QO,output,doeclim,t,W/m2,state,Radiative forcing over ocean (equal to the global forcing),Kriegler (2005); Tanaka and Kriegler (2007),,
 doe_t2co_t,report,doeclim,t,K,state,Equilibrium climate sensitivity repeated over time (report series),Kriegler (2005); Tanaka and Kriegler (2007),324,parameter
+doe_heatflux_tot,report,doeclim,t,1e22 J/yr,per_year,"Total heat uptake rate of the Earth system (RCMIP3 Heat Uptake): doe_heatflux plus the land part, heatcap_land * (doe_temp_landair(n) - doe_temp_landair(n-1)) / dt over the land area; exported to RCMIP3 x10 (ZJ/yr) as the annual mean. Not exported with --doe_heat_ref=1.",Kriegler (2005); Tanaka and Kriegler (2007),405,parameter
 doe_tas,output,doeclim,t,K,state,Global mean surface air temperature anomaly (relative to the 1850 starting state),Kriegler (2005); Tanaka and Kriegler (2007),,
 doe_temp_landair,output,doeclim,t,K,state,Land surface air temperature anomaly,Kriegler (2005); Tanaka and Kriegler (2007),315,variable
 doe_temp_sst,output,doeclim,t,K,state,Sea-surface temperature anomaly,Kriegler (2005); Tanaka and Kriegler (2007),,
@@ -667,7 +671,7 @@ ocn_D_FOUT_sub,output,ocean_oscar,"t,box(8),substep(4)",GtC/yr,per_year,Sea-to-a
 ocn_D_mld,output,ocean_oscar,t,m,state,Mixed-layer depth anomaly,Joos et al. (1996),311,variable
 ocn_D_pCO2,output,ocean_oscar,t,ppm,state,"Surface-ocean pCO2 anomaly (last sub-step), expressed as atmospheric-equivalent mixing ratio",Joos et al. (1996),313,variable
 ocn_D_pCO2_sub,output,ocean_oscar,"t,substep(4)",ppm,state,Surface-ocean pCO2 anomaly at each sub-step,Joos et al. (1996),,
-ocn_heat,report,ocean_oscar,t,1e22 J,state,Ocean heat content anomaly reported as doe_heat_mixed + frac_ocean_deep * doe_heat_interior (mixed part 6x too small; extra frac_ocean_deep factor). Corrected with --ref_compat=0: heat_mixed + heat_interior.,Joos et al. (1996),310,parameter
+ocn_heat,report,ocean_oscar,t,1e22 J,state,Ocean heat content anomaly reported as doe_heat_mixed + doe_heat_interior. With --doe_heat_ref=1 as in the reference results: doe_heat_mixed + frac_ocean_deep * doe_heat_interior (mixed part 6x too small; extra frac_ocean_deep factor).,Joos et al. (1996),310,parameter
 ocn_surface_cpool,output,ocean_oscar,t,GtC,state,Surface-ocean carbon pool (900 GtC pre-industrial plus accumulated uptake),Joos et al. (1996),,
 ocn_total_cpool,output,ocean_oscar,t,GtC,state,Total ocean carbon pool (surface plus 37100 GtC intermediate/deep),Joos et al. (1996),,
 rfc_aero,output,forcing,t,W/m2,state,Radiative forcing of all aerosols (aerosol-radiation plus aerosol-cloud interactions),,26,variable
@@ -767,6 +771,8 @@ rfc_volc,output,forcing,t,W/m2,state,Radiative forcing of volcanic eruptions (pr
 scm_atmo_pool,output,coupling,t,GtC,state,Atmospheric carbon pool,,251,variable
 scm_atmoCO2,output,coupling,t,ppm,state,"Atmospheric CO2 concentration (pool / 2.123 GtC per ppm, or prescribed)",,,
 scm_atmoLndFlux,output,coupling,t,GtC/step,per_step,"Net atmosphere-to-land carbon flux (positive = uptake), per step",,302,variable
+scm_eind_co2_compat,output,coupling,t,GtC/step,per_step,"Compatible fossil and industrial CO2 emissions when CO2 is prescribed (--load_conc=all or --fix_conc): the atmospheric carbon balance solved for the emissions (atmosphere.compatible_emissions), per step",,403,variable
+scm_ems_co2_compat,output,coupling,t,GtC/step,per_step,"Compatible total CO2 emissions when CO2 is prescribed: scm_eind_co2_compat plus the land-use CO2 emissions, per step",,404,variable
 scm_atmoSeaFlux,output,coupling,t,GtC/step,per_step,"Net atmosphere-to-ocean carbon flux (positive = uptake), per step",,301,variable
 scm_cca,output,coupling,t,GtC,state,"Cumulative total CO2 emissions since 1850, up to the previous step",,,
 scm_D_AERh,output,coupling,t,Tg,state,Hydrophilic (solubility-weighted) aerosol burden anomaly from preindustrial,,,

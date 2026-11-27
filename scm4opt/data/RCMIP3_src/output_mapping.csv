@@ -251,15 +251,15 @@ idx,Category,Variable,Unit,Definition,Tier,rpt_var,rpt_var0,rpt_var_scale,rpt_ou
 250,Emissions,Emissions|OC,Mt OC/yr,"Total emissions of OC from the surface to the atmosphere due to any process as seen by the model. A positive value indicates release of to the atmosphere, and a negative value indicates a net atmosphere loss.",2,dat_sce_ems_oc,0,1,1
 251,Emissions,Emissions|Sulfur,Mt SO2/yr,"Total emissions of Sulfur from the surface to the atmosphere due to any process as seen by the model. A positive value indicates release of to the atmosphere, and a negative value indicates a net atmosphere loss.",2,dat_sce_ems_so2,0,2,1
 252,Emissions,Emissions|VOC,Mt VOC/yr,"Total emissions of VOC from the surface to the atmosphere due to any process as seen by the model. A positive value indicates release of to the atmosphere, and a negative value indicates a net atmosphere loss.",2,dat_sce_ems_voc,0,1,1
-253,Climate,Heat Content|Ocean,ZJ,total ocean heat content,1,doe_heatcontent,0,1,1
+253,Climate,Heat Content|Ocean,ZJ,total ocean heat content,1,doe_heatcontent,0,10,1
 254,Climate,Heat Content|Ocean|0-700m,ZJ,ocean heat content between 0 and 700m,2,,,,
 255,Climate,Heat Content|Ocean|700-2000m,ZJ,ocean heat content between 700 and 2000m,2,,,,
 256,Climate,Heat Content|Ocean|below-2000m,ZJ,ocean heat content below 2000m,2,,,,
-257,Climate,Heat Uptake,ZJ/yr,"total Heat Uptake of the Earth System (ZJ is zetta joules i.e. 10^21J), equivalent to the the energy imbalance at the top of the atmosphere. ",1,,,,
+257,Climate,Heat Uptake,ZJ/yr,"total Heat Uptake of the Earth System (ZJ is zetta joules i.e. 10^21J), equivalent to the the energy imbalance at the top of the atmosphere. ",1,doe_heatflux_tot,0,10,1
 258,Climate,Heat Uptake|Atmosphere,ZJ/yr,atmosphere Heat Uptake  (ZJ is zetta joules i.e. 10^21J),2,,,,
 259,Climate,Heat Uptake|Ice,ZJ/yr,ice Heat Uptake  (ZJ is zetta joules i.e. 10^21J),2,,,,
 260,Climate,Heat Uptake|Land,ZJ/yr,land Heat Uptake (ZJ is zetta joules i.e. 10^21J),2,,,,
-261,Climate,Heat Uptake|Ocean,ZJ/yr,ocean Heat Uptake through surface layer of the ocean (ZJ is zetta joules i.e. 10^21J),1,doe_heatflux,0,1,1
+261,Climate,Heat Uptake|Ocean,ZJ/yr,ocean Heat Uptake through surface layer of the ocean (ZJ is zetta joules i.e. 10^21J),1,doe_heatflux,0,10,1
 262,Climate,Heat Uptake|Other,ZJ/yr,"other Heat Uptake (ZJ is zetta joules i.e. 10^21J). Please specify what ""other"" is in the Comments sheet. ",2,,,,
 263,Ocean,Ocean pH,Dimensionless,pH of the ocean's surface layer,3,,,,
 264,Sea Level Change,Sea Level Change,cm,Total grobal mean sea level rise ,3,,,,
