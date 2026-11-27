@@ -48,7 +48,8 @@ Usage (from anywhere):
   python3 -m scm4opt.ensemble --list-rcmip3                          # all experiments
 For --scen=rcmip3 the experiment's standard options are added (--load_conc=all for
 concentration-driven, --load_conc=nco2 for esm-* experiments; rcmip3_data.py), unless
---no-standard-options or given explicitly after --. Missing inputs: exit code 3.
+--no-standard-options or given explicitly after --. Missing inputs, or --first_year=1750
+with an experiment without a historical period (rcmip3_data.RCMIP3_NO_1750): exit code 3.
 
 Directories (environment values are honoured when already set):
   mdl_dir  repository root (default: two levels above this file)

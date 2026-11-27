@@ -26,7 +26,7 @@ LAST_YEAR_BY_RNAME = {
     "piControl": 2400,
     "esm-piControl": 2400,
     "esm-allGHG-piControl": 2400,
-    "abrupt-0p5xCO2": 2020,
+    "abrupt-0p5xCO2": 2249,      # as abrupt-2xCO2 / -4xCO2 (2020 until 2026-11-25)
     "abrupt-2xCO2": 2249,
     "abrupt-4xCO2": 2249,
     "historical-cmip6": 2014,
@@ -88,11 +88,17 @@ LAST_YEAR_BY_RNAME = {
     "esm-hist-ext-cdr-pulse": 2500,
     "hist-ext-carbon": 2500,
     "hist-ext-climstep-carbon": 2500,
-    "abrupt-2xCO2-bgc": 2500,
-    "abrupt-2xCO2-rad": 2500,
-    "hist-co2-bgc": 2500,
+    "abrupt-2xCO2-bgc": 2249,
+    "abrupt-2xCO2-rad": 2249,
+    "hist-co2-bgc": 2022,         # as hist-CO2 (the inputs end in 2022)
     "esm-pi-pulse500": 2500,
     "esm-pi-pulse500-bgc": 2500,
+    "esm-up2p0": 2349,
+    "esm-up2p0gwl2p0": 2849,
+    "esm-up2p0gwl4p0": 2849,
+    "esm-up2p0-gwl2p0-50y-dn2p0": 2849,
+    "esm-up2p0-gwl4p0-50y-dn2p0": 2849,
+    "esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0": 2849,
     "VL-CF": 2500,
     "esm-VL-CF": 2500,
     "esm-allGHG-VL-CF": 2500,
@@ -161,11 +167,84 @@ NOAA_SERIES = (
 
 
 
-# All RCMIP3 experiments of the ensemble runs, in run order (135), and the standard
+# RCMIP3 experiments without a historical period (idealised, pre-industrial based): not run
+# with --first_year=1750, which is defined for the experiments that start with the historical
+# period (their 1750-1849 inputs are observations; these have none)
+RCMIP3_NO_1750 = (
+    'piControl',
+    'esm-piControl',
+    'esm-allGHG-piControl',
+    '1pctCO2',
+    '1pctCO2-4xext',
+    '1pctCO2-bgc',
+    '1pctCO2-cdr',
+    '1pctCO2-rad',
+    'abrupt-0p5xCO2',
+    'abrupt-2xCO2',
+    'abrupt-4xCO2',
+    'abrupt-2xCO2-bgc',
+    'abrupt-2xCO2-rad',
+    'esm-pi-CO2pulse',
+    'esm-pi-cdr-pulse',
+    'esm-pi-pulse500',
+    'esm-pi-pulse500-bgc',
+    'esm-bell-1000PgC',
+    'esm-bell-2000PgC',
+    'esm-bell-750PgC',
+    'esm-1pct-brch-1000PgC',
+    'esm-1pct-brch-2000PgC',
+    'esm-1pct-brch-750PgC',
+    'esm-flat10',
+    'esm-flat10-cdr',
+    'esm-flat10-nz',
+    'esm-flat10-rev',
+    'esm-flat10-zec',
+    'esm-flat20',
+    'esm-flat20-cdr',
+    'esm-flat20-nz',
+    'esm-flat20-rev',
+    'esm-flat20-zec',
+    'esm-flat7.5',
+    'esm-flat7.5-cdr',
+    'esm-flat7.5-nz',
+    'esm-flat7.5-rev',
+    'esm-flat7.5-zec',
+    'esm-allGHG-flat7.5',
+    'esm-allGHG-flat10',
+    'esm-allGHG-flat20',
+    'esm-allGHG-flat7.5-zec',
+    'esm-allGHG-flat10-zec',
+    'esm-allGHG-flat20-zec',
+    'esm-allGHG-flat7.5-nz',
+    'esm-allGHG-flat10-nz',
+    'esm-allGHG-flat20-nz',
+    'esm-allGHG-flat7.5-cdr',
+    'esm-allGHG-flat10-cdr',
+    'esm-allGHG-flat20-cdr',
+    'esm-allGHG-flat7.5-rev',
+    'esm-allGHG-flat10-rev',
+    'esm-allGHG-flat20-rev',
+    'esm-allGHG-flat10nc-zec',
+    'esm-allGHG-flat0nc-zec',
+    'esm-allGHG-flat0aer-zec',
+    'esm-allGHG-flat0n2och4-zec',
+    'esm-up2p0',
+    'esm-up2p0gwl2p0',
+    'esm-up2p0gwl4p0',
+    'esm-up2p0-gwl2p0-50y-dn2p0',
+    'esm-up2p0-gwl4p0-50y-dn2p0',
+    'esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0',
+)
+
+
+# All RCMIP3 experiments of the ensemble runs, in run order (145), and the standard
 # options each one runs with (ensemble.py adds them unless --no-standard-options):
 #   --load_conc=all   concentration-driven (CO2, CH4, N2O, halogens prescribed)
 #   --load_conc=nco2  as all, but CO2 emission-driven (esm-* experiments)
 #   (none)            emission-driven
+#   --rcmip_compat_ems=1  the exported CO2 emissions are the model's compatible emissions,
+#                     not the input file's (concentration-driven idealised and carbon-cycle
+#                     experiments, whose input CO2 emissions come from other models)
 RCMIP3_ALL_SCENARIOS = (
     '1pctCO2',
     '1pctCO2-4xext',
@@ -245,6 +324,10 @@ RCMIP3_ALL_SCENARIOS = (
     'esm-allGHG-flat0n2och4-zec',
     'hist-ext',
     'esm-pi-pulse500',
+    'abrupt-2xCO2-bgc',
+    'abrupt-2xCO2-rad',
+    'hist-co2-bgc',
+    'esm-pi-pulse500-bgc',
     'esm-allGHG-ssp2com',
     'scen7-H',
     'scen7-HL',
@@ -302,18 +385,24 @@ RCMIP3_ALL_SCENARIOS = (
     'esm-hist-ext-cdr-pulse',
     'hist-ext-carbon',
     'hist-ext-climstep-carbon',
+    'esm-up2p0',
+    'esm-up2p0gwl2p0',
+    'esm-up2p0gwl4p0',
+    'esm-up2p0-gwl2p0-50y-dn2p0',
+    'esm-up2p0-gwl4p0-50y-dn2p0',
+    'esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0',
 )
 
 RCMIP3_STANDARD_OPTIONS = {
-    '1pctCO2': '--load_conc=all',
-    '1pctCO2-4xext': '--load_conc=all',
-    '1pctCO2-bgc': '--load_conc=all',
-    '1pctCO2-cdr': '--load_conc=all',
-    '1pctCO2-rad': '--load_conc=all',
-    'abrupt-0p5xCO2': '--load_conc=all',
-    'abrupt-2xCO2': '--load_conc=all',
-    'abrupt-4xCO2': '--load_conc=all',
-    'piControl': '--load_conc=all',
+    '1pctCO2': '--load_conc=all --rcmip_compat_ems=1',
+    '1pctCO2-4xext': '--load_conc=all --rcmip_compat_ems=1',
+    '1pctCO2-bgc': '--load_conc=all --co2_rf_pi=1 --rcmip_compat_ems=1',
+    '1pctCO2-cdr': '--load_conc=all --rcmip_compat_ems=1',
+    '1pctCO2-rad': '--load_conc=all --co2_carbon_pi=1 --rcmip_compat_ems=1',
+    'abrupt-0p5xCO2': '--load_conc=all --rcmip_compat_ems=1',
+    'abrupt-2xCO2': '--load_conc=all --rcmip_compat_ems=1',
+    'abrupt-4xCO2': '--load_conc=all --rcmip_compat_ems=1',
+    'piControl': '--load_conc=all --rcmip_compat_ems=1',
     'esm-piControl': '--load_conc=nco2',
     'historical': '--load_conc=all',
     'historical-cmip6': '--load_conc=all',
@@ -359,11 +448,60 @@ RCMIP3_STANDARD_OPTIONS = {
     'esm-ML-CTAP': '--load_conc=nco2',
     'esm-HL-CTAP': '--load_conc=nco2',
     'esm-VL-CF-CTAP': '--load_conc=nco2',
-    'esm-hist-ext': '--load_conc=nco2',
-    'esm-hist-ext-CO2pulse': '--load_conc=nco2',
-    'esm-hist-ext-cdr-pulse': '--load_conc=nco2',
-    'hist-ext-carbon': '--load_conc=all',
-    'hist-ext-climstep-carbon': '--load_conc=all',
+    # driven by the member's compatible emissions of hist-ext; pulses of +-100 GtC in 2027
+    'esm-hist-ext': '--load_conc=nco2 --co2_compat_from=hist-ext',
+    'esm-hist-ext-CO2pulse': '--load_conc=nco2 --co2_compat_from=hist-ext --co2_pulse=100',
+    'esm-hist-ext-cdr-pulse': '--load_conc=nco2 --co2_compat_from=hist-ext --co2_pulse=-100',
+    # climate as in hist-ext (with CO2 prescribed it does not depend on the carbon cycle);
+    # the step of +0.1 K from 2027 enters the carbon cycle's temperatures only
+    'hist-ext-carbon': '--load_conc=all --rcmip_compat_ems=1',
+    'hist-ext-climstep-carbon': '--load_conc=all --carbon_dtemp=0.1 --rcmip_compat_ems=1',
+    # C4MIP: bgc, the CO2 forcing sees the pre-industrial CO2; rad, land and ocean do
+    'abrupt-2xCO2-bgc': '--load_conc=all --co2_rf_pi=1 --rcmip_compat_ems=1',
+    'abrupt-2xCO2-rad': '--load_conc=all --co2_carbon_pi=1 --rcmip_compat_ems=1',
+    'hist-co2-bgc': '--load_conc=all --co2_rf_pi=1 --rcmip_compat_ems=1',
+    'esm-pi-pulse500': '--load_conc=nco2',
+    'esm-pi-pulse500-bgc': '--load_conc=nco2 --co2_rf_pi=1',
+    # TIPMIP warming rate: 20/TCRE PgC/yr from 1850 (2 K per century), TCRE from the member's
+    # esm-flat10; zero at a warming level, ramp-down at minus the rate after 50 years
+    'esm-up2p0': '--load_conc=nco2 --ramp_warming=2',
+    'esm-up2p0gwl2p0': '--load_conc=nco2 --ramp_warming=2 --ramp_gwl=2',
+    'esm-up2p0gwl4p0': '--load_conc=nco2 --ramp_warming=2 --ramp_gwl=4',
+    'esm-up2p0-gwl2p0-50y-dn2p0': '--load_conc=nco2 --ramp_warming=2 --ramp_gwl=2 --ramp_down_after=50',
+    'esm-up2p0-gwl4p0-50y-dn2p0': '--load_conc=nco2 --ramp_warming=2 --ramp_gwl=4 --ramp_down_after=50',
+    'esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0': '--load_conc=nco2 --ramp_warming=2 --ramp_gwl=4 --ramp_down_after=50 --ramp_down_gwl=2',
+    # CO2-only emission-driven pre-industrial experiments: as esm-piControl, the non-CO2
+    # concentrations are prescribed (esm-piControl inputs); esm-1pct-brch-*: the member's
+    # compatible emissions of 1pctCO2 until the threshold, then 0
+    'esm-flat7.5': '--load_conc=nco2',
+    'esm-flat10': '--load_conc=nco2',
+    'esm-flat20': '--load_conc=nco2',
+    'esm-flat7.5-zec': '--load_conc=nco2',
+    'esm-flat10-zec': '--load_conc=nco2',
+    'esm-flat20-zec': '--load_conc=nco2',
+    'esm-flat7.5-nz': '--load_conc=nco2',
+    'esm-flat10-nz': '--load_conc=nco2',
+    'esm-flat20-nz': '--load_conc=nco2',
+    'esm-flat7.5-cdr': '--load_conc=nco2',
+    'esm-flat10-cdr': '--load_conc=nco2',
+    'esm-flat20-cdr': '--load_conc=nco2',
+    'esm-flat7.5-rev': '--load_conc=nco2',
+    'esm-flat10-rev': '--load_conc=nco2',
+    'esm-flat20-rev': '--load_conc=nco2',
+    'esm-pi-CO2pulse': '--load_conc=nco2',
+    'esm-pi-cdr-pulse': '--load_conc=nco2',
+    'esm-bell-1000PgC': '--load_conc=nco2',
+    'esm-bell-2000PgC': '--load_conc=nco2',
+    'esm-bell-750PgC': '--load_conc=nco2',
+    'esm-1pct-brch-750PgC': '--load_conc=nco2 --co2_compat_from=1pctCO2 --co2_branch_cum=750',
+    'esm-1pct-brch-1000PgC': '--load_conc=nco2 --co2_compat_from=1pctCO2 --co2_branch_cum=1000',
+    'esm-1pct-brch-2000PgC': '--load_conc=nco2 --co2_compat_from=1pctCO2 --co2_branch_cum=2000',
+    # non-CO2 emissions at present-day values in the first 100 years: aerosol and halogen
+    # baseline 0 (pre-industrial), not the first-step emissions
+    'esm-allGHG-flat10nc-zec': '--ems_base0=1',
+    'esm-allGHG-flat0nc-zec': '--ems_base0=1',
+    'esm-allGHG-flat0aer-zec': '--ems_base0=1',
+    'esm-allGHG-flat0n2och4-zec': '--ems_base0=1',
 }
 
 
@@ -447,6 +585,7 @@ NAT_GRP_BY_RNAME = {
     "esm-allGHG-ssp534-over-highCH4": "ssp",
     "esm-allGHG-ssp585": "ssp",
     "esm-allGHG-ssp585-lowCH4": "ssp",
+    "esm-allGHG-ssp2com": "ssp",          # PolMIP: CMIP6 history, SSP2-4.5 after 2300
     "1pctCO2": "zero",
     "1pctCO2-4xext": "zero",
     "1pctCO2-bgc": "zero",
@@ -508,6 +647,12 @@ NAT_GRP_BY_RNAME = {
     "abrupt-2xCO2-rad": "zero",
     "hist-co2-bgc": "zero",
     "esm-pi-pulse500-bgc": "zero",
+    "esm-up2p0": "zero",
+    "esm-up2p0gwl2p0": "zero",
+    "esm-up2p0gwl4p0": "zero",
+    "esm-up2p0-gwl2p0-50y-dn2p0": "zero",
+    "esm-up2p0-gwl4p0-50y-dn2p0": "zero",
+    "esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0": "zero",
 }
 
 # --rname values for which the Etminan forcing uses rfc_CO2 = 5.35*log(1+D_CO2/CO2_init)

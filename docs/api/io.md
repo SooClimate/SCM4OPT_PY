@@ -272,7 +272,7 @@ Usage:
   python3 -m scm4opt.io.rcmip_export --sce=ssp585 --run_suffix=_hector   # Hector ensemble
   python3 -m scm4opt.io.rcmip_export                 # every RCMIP3 experiment found
 Options (also with "-" instead of "_"):
-  --sce NAME        experiment (repeat or comma-separate; default: all 135, those found)
+  --sce NAME        experiment (repeat or comma-separate; default: all 145, those found)
   --csv_dir DIR     folder holding rcmip_<sce>/ (default: $mdl_dir, else as ensemble.py)
   --out_dir DIR     output folder (default: <csv_dir>/rcmip3_ens<run_suffix>)
   --out_csv FILE    output file, with a single --sce only
@@ -372,7 +372,7 @@ Write <rout3>/<rname>_<case>_<ctag>.csv (rout3: a folder, with or without a trai
 
 Write the contribution report (one row per model step); returns the path.
 
-### `load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=False, temp_ref=False, ems_ref=False)`
+### `load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=False, temp_ref=False, ems_ref=False, state_ref=False)`
 
 output_mapping.csv rows with rpt_out == 1 (the reported outputs).
 
@@ -392,6 +392,9 @@ temp_ref   : Surface Air / Ocean Temperature Change (ANNUAL_MEAN_TEMPS) at the s
              their annual means.
 ems_ref    : input emissions (INPUT_EMISSIONS) as yearly means over the steps, as in the
              reference submission files (--ems_ref=1); default: the annual input values.
+state_ref  : concentrations, effective radiative forcing and carbon pools
+             (ANNUAL_MEAN_STATES) at the start of each year, as in the reference
+             submission files (--state_ref=1); default: their annual means.
 
 ### `template_columns(path=None)`
 
@@ -411,11 +414,11 @@ r_compat : as the SCM4OPT v4.1 reference submission files (default: --ref_compat
            that are zero everywhere get no row; False averages all steps and keeps
            every row.
 The mapping defaults to load_output_mapping(ref_compat=--ref_compat,
-heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref).
+heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref, state_ref=--state_ref).
 
 ### `write_rcmip_csv(rep, inp, out_dir, **kw)`
 
 Write SCM4OPTv40_rcmip_phase3_<scenario>_<case>.csv in out_dir; returns the path.
 
-Constants: `ANNUAL_MEAN_TEMPS`, `CO2_GTC_TO_MT`, `COMPAT_EMS_ROWS`, `COUT5_SYMBOLS`, `DAT_DIR`, `DT`, `HALO`, `HALO_HFC`, `HALO_ODS`, `HALO_PFC`, `HEAT_REF_VARS`, `INPUT_EMISSIONS`, `LAND_TYPE`, `NCYCLE_SYMBOLS`, `PER_STEP_COMPAT`, `RCMIP_CLIMATE_MODEL`, `RCMIP_FILE_PREFIX`, `REGION_11`, `REPORT_PARAMETERS`, `REPORT_SYMBOLS`, `SCENARIOMIP_CONC`
+Constants: `ANNUAL_MEAN_STATES`, `ANNUAL_MEAN_TEMPS`, `CO2_GTC_TO_MT`, `COMPAT_EMS_ROWS`, `COUT5_SYMBOLS`, `DAT_DIR`, `DT`, `HALO`, `HALO_HFC`, `HALO_ODS`, `HALO_PFC`, `HEAT_REF_VARS`, `INPUT_EMISSIONS`, `LAND_TYPE`, `NCYCLE_SYMBOLS`, `PER_STEP_COMPAT`, `RCMIP_CLIMATE_MODEL`, `RCMIP_FILE_PREFIX`, `REGION_11`, `REPORT_PARAMETERS`, `REPORT_SYMBOLS`, `SCENARIOMIP_CONC`
 

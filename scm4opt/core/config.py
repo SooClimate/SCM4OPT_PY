@@ -160,6 +160,55 @@ class RunConfig:
                                # CO2 of the atmospheric pool at the first step (default 284, or
                                # 278.00745 with --first_year=1750); e.g. the prescribed first-year
                                # value, to rerun compatible emissions (scm_eind_co2_compat) exactly
+    co2_compat_from: str | None = None  # --co2_compat_from=<rname> (--scen=rcmip3, CO2 emission-
+                               # driven): the CO2 fossil emissions are replaced by the compatible
+                               # emissions of the same member's concentration-driven run of
+                               # <rname> (e.g. esm-hist-ext from hist-ext)
+    co2_pulse: float | None = None  # --co2_pulse=<GtC>: CO2 pulse added to the fossil emissions in
+                               # --co2_pulse_year, spread over the steps as an interpolated annual
+                               # value (as the esm-pi-CO2pulse input); negative for a removal
+    co2_pulse_year: int = 2027 # --co2_pulse_year: year of --co2_pulse
+    co2_branch_cum: float | None = None  # --co2_branch_cum=<PgC> (with --co2_compat_from): the
+                               # compatible emissions are used until their cumulative sum reaches
+                               # this amount (the step reaching it is cut to the exact amount),
+                               # then 0 (esm-1pct-brch-*PgC from 1pctCO2); the run of
+                               # --co2_compat_from may then be shorter than this one
+    pi_ref: bool | None = None # --pi_ref=1|0: idealised pre-industrial reference: the CO2, CH4,
+                               # N2O, stratospheric H2O and the CH4/N2O parts of the O3 forcing
+                               # relative to their first-step values, and the land regrowth
+                               # relative to its pre-industrial value (so the land starts in steady
+                               # state). Default: on for the RCMIP3 experiments without a
+                               # historical period (rcmip3_data.RCMIP3_NO_1750), off otherwise
+    ems_base0: bool = False    # --ems_base0=1: emission baseline of the aerosols and halogens 0
+                               # (the pre-industrial value of the idealised inputs) instead of the
+                               # first-step emissions, for inputs whose first step is not
+                               # pre-industrial (esm-allGHG-flat10nc-zec and the flat0*-zec runs)
+    carbon_dtemp: float | None = None  # --carbon_dtemp=<K>: step change of the temperatures the
+                               # carbon cycle reads (land scm_deltem, Hector ocean scm_tatm) from
+                               # --carbon_dtemp_year on; OSCAR ocean scm_D_sst gets alpha times the
+                               # step, alpha = sst / tatm of the member in the year before (delta
+                               # SST = alpha * delta GSAT); DOECLIM is unchanged, the reported
+                               # scm_tatm / scm_sst include the step (hist-ext-climstep-carbon: 0.1)
+    carbon_dtemp_year: int = 2027  # --carbon_dtemp_year: first year of --carbon_dtemp
+    co2_rf_pi: bool = False    # --co2_rf_pi=1 (C4MIP bgc): the CO2 forcing sees the
+                               # pre-industrial CO2 (co2_pi), the carbon cycle the actual CO2
+    co2_carbon_pi: bool = False  # --co2_carbon_pi=1 (C4MIP rad): land and ocean see the
+                               # pre-industrial CO2 (co2_pi), the forcing the actual CO2
+    co2_pi: float | None = None  # --co2_pi=<ppm>: pre-industrial CO2 of --co2_rf_pi /
+                               # --co2_carbon_pi; default: the piControl input CO2 with CO2
+                               # prescribed (--load_conc=all), else co2_0 (esm-piControl)
+    ramp_warming: float | None = None  # --ramp_warming=<K per century> (TIPMIP esm-up2p0 family,
+                               # CO2 emission-driven): constant CO2 fossil emissions from 1850 of
+                               # 10 * ramp_warming / TCRE PgC/yr (2: 20/TCRE), TCRE in K/EgC from the
+                               # member's esm-flat10 (warming of years 1940-1960 over 1850)
+    ramp_rate: float | None = None  # --ramp_rate=<PgC/yr>: the rate of --ramp_warming, given
+    ramp_gwl: float | None = None  # --ramp_gwl=<K>: emissions 0 from the year after the 31-year
+                               # centred mean of GSAT, relative to the member's pre-industrial
+                               # mean (1850-1880 of the run without CO2 emissions), reaches ramp_gwl
+    ramp_down_after: int | None = None  # --ramp_down_after=<years>: after that many years at 0,
+                               # emissions of minus the rate until the 31-year mean falls below
+                               # --ramp_down_gwl, 0 from the year after
+    ramp_down_gwl: float = 0.0 # --ramp_down_gwl=<K>: end of the ramp-down (0: pre-industrial)
     lnd_fb_1850: str | None = None  # --first_year=1750: fert (default) starts the CO2 fertilisation
                                # in 1850, relative to the simulated 1850 CO2; both also starts the
                                # land temperature feedbacks in 1850; none applies them from 1750
@@ -197,6 +246,9 @@ class RunConfig:
     ems_ref: bool = False      # --ems_ref=1: RCMIP3 Emissions rows as yearly means over the steps,
                                # as in the SCM4OPT v4.1 reference results; default: the annual
                                # input values (report.INPUT_EMISSIONS)
+    state_ref: bool = False    # --state_ref=1: RCMIP3 concentrations, effective radiative forcing
+                               # and carbon pools at the start of each year, as in the SCM4OPT v4.1
+                               # reference results; default: annual means (report.ANNUAL_MEAN_STATES)
     rcmip_csv: bool = True    # with --rout3, also write the RCMIP3 template CSV
     rcmip_compat_ems: bool = False  # --rcmip_compat_ems=1: where CO2 is prescribed, the RCMIP3
                                # rows Emissions|CO2 and Emissions|CO2|Fossil and Industry hold
@@ -236,9 +288,11 @@ def resolve(cfg):
         return cfg
     if not cfg.rname:
         raise ValueError("--scen=rcmip3 needs --rname")
-    from ..scenarios.rcmip3_data import DEFAULT_LAST_YEAR, LAST_YEAR_BY_RNAME
+    from ..scenarios.rcmip3_data import DEFAULT_LAST_YEAR, LAST_YEAR_BY_RNAME, RCMIP3_NO_1750
     return dataclasses.replace(cfg, **RCMIP3_FORCED,
-                               last_year=LAST_YEAR_BY_RNAME.get(cfg.rname, DEFAULT_LAST_YEAR))
+                               last_year=LAST_YEAR_BY_RNAME.get(cfg.rname, DEFAULT_LAST_YEAR),
+                               pi_ref=(cfg.rname in RCMIP3_NO_1750 if cfg.pi_ref is None
+                                       else cfg.pi_ref))
 
 
 def check_first_year(cfg):
@@ -247,6 +301,10 @@ def check_first_year(cfg):
         raise ValueError(f"--first_year={cfg.first_year}: use 1850 or 1750")
     if cfg.first_year == 1750 and cfg.scen != "rcmip3":
         raise ValueError("--first_year=1750 is only available with --scen=rcmip3")
+    from ..scenarios.rcmip3_data import RCMIP3_NO_1750
+    if cfg.first_year == 1750 and cfg.rname in RCMIP3_NO_1750:
+        raise ValueError(f"--first_year=1750: {cfg.rname} has no historical period; it is "
+                         "run from 1850 only")
     if cfg.first_year != 1750:
         for name in ("lnd_fb_1850", "norgrwth_pre1850"):
             if getattr(cfg, name) not in (None, "none"):
@@ -292,18 +350,22 @@ def config_from_flags(flags):
                 value = None if value.lower() == "none" else float(value)
             ocean[name] = value
         elif name in run_names:
-            if name in ("first_year", "last_year", "tyear", "byear", "dyear"):
+            if name in ("first_year", "last_year", "tyear", "byear", "dyear", "co2_pulse_year",
+                        "carbon_dtemp_year", "ramp_down_after"):
                 value = int(value)
-            elif name in ("clim_sensi", "fraction", "co2_conc_initial", "doe_eff", "doe_rlam"):
+            elif name in ("clim_sensi", "fraction", "co2_conc_initial", "doe_eff", "doe_rlam",
+                          "co2_pulse", "carbon_dtemp", "co2_pi", "ramp_warming", "ramp_rate", "co2_branch_cum",
+                          "ramp_gwl", "ramp_down_gwl"):
                 value = float(value)
             elif name == "dat_dir":
                 from pathlib import Path
                 value = Path(value)
             elif name in ("use_ncycle", "tproj", "thist", "zero_nature", "use_ssp534", "co2_only",
+                          "co2_rf_pi", "co2_carbon_pi",
                           "load_AGAGE", "load_NOAA", "fix_conc", "rcmip_csv", "report_csv",
-                          "rcmip_compat_ems",
+                          "rcmip_compat_ems", "ems_base0", "pi_ref",
                           "minus_ems", "rdc_mix", "use_cm", "reduce_after_cm",
-                          "ref_compat", "doe_heat_ref", "temp_ref", "ems_ref",
+                          "ref_compat", "doe_heat_ref", "temp_ref", "ems_ref", "state_ref",
                           ):
                 value = value not in ("0", "")
             elif name == "cm6mdl" and value.lower() == "none":

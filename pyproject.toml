@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scm4opt"
-version = "4.2.1"
+version = "4.2.2"
 description = "SCM4OPT: Simple Climate Model for OPTimization (Python version)"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -21,7 +21,7 @@ Homepage = "https://github.com/SooClimate/SCM4OPT_PY"
 Source = "https://github.com/SooClimate/SCM4OPT_PY"
 Documentation = "https://github.com/SooClimate/SCM4OPT_PY/tree/main/docs"
 Issues = "https://github.com/SooClimate/SCM4OPT_PY/issues"
-Data = "https://doi.org/10.5281/zenodo.23718272"
+Data = "https://doi.org/10.5281/zenodo.24581537"
 
 [project.optional-dependencies]
 test = ["pytest"]

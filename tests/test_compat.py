@@ -97,6 +97,28 @@ def test_rcmip_temperatures_and_heat_uptake():
     assert "Heat Uptake" not in rr.index
 
 
+def test_rcmip_states_are_annual_means():
+    """RCMIP3 concentrations, effective radiative forcing and carbon pools: annual means
+    (--state_ref=1: at the start of the year)."""
+    from scm4opt.io.report import build_report, rcmip_rows
+    flags = ["--scen=rcmip3", "--rname=1pctCO2", "--load_conc=all"]
+    inp, out = _run(flags)
+    rep = build_report(out, inp, load_doeclim_params(inp.cfg, inp.t.n))
+    m = load_output_mapping().assign(Variable=lambda d: d["Variable"].astype(str).str.strip())
+    m = m.drop_duplicates("Variable").set_index("Variable")
+    r = rcmip_rows(rep, inp).set_index("variable")
+    yr = np.floor(inp.t.tval + 1e-6).astype(int)
+    whole = np.abs(inp.t.tval - np.round(inp.t.tval)) < 1e-6
+    ref_inp, _ = _run(flags + ["--state_ref=1"])
+    rr = rcmip_rows(rep, ref_inp).set_index("variable")
+    for v in ("Atmospheric Concentrations|CO2", "Effective Radiative Forcing|Anthropogenic|CO2",
+              "Carbon Pool|Land"):
+        x, off, scale = rep[m.at[v, "rpt_var"]], m.at[v, "rpt_var0"], m.at[v, "rpt_var_scale"]
+        for y in (1900, 2000):
+            assert np.isclose(float(r.loc[v, str(y)]), (x[yr == y].mean() + off) * scale, rtol=1e-12)
+            assert np.isclose(float(rr.loc[v, str(y)]), (x[whole & (yr == y)][0] + off) * scale, rtol=1e-12)
+
+
 def test_rcmip_emissions_are_annual_inputs():
     """RCMIP3 Emissions rows: the annual input, the value at the whole-year step (a pulse
     stays in its year and keeps its size); --ems_ref=1: yearly means over the steps."""

@@ -8,7 +8,7 @@ coupled climate model: carbon cycle (land, ocean, atmosphere), atmospheric chemi
 radiative forcing and the DOECLIM energy-balance model, at a 1/6-year time step.
 It runs scenario experiments (contribution analysis, RCMIP3) and parameter ensembles.
 
-Version 4.2.1.
+Version 4.2.2.
 
 ## Documentation
 
@@ -48,8 +48,8 @@ scm4opt data verify                              # files against inputs_manifest
 
 The inputs of the other experiments and of the contribution runs are distributed
 separately as SCM4OPT_PY_DAT, published on Zenodo:
-[doi:10.5281/zenodo.23718272](https://doi.org/10.5281/zenodo.23718272) (from 1850 only so
-far). Download it into a folder and point the model to that folder with
+[doi:10.5281/zenodo.24581537](https://doi.org/10.5281/zenodo.24581537). Download it into a
+folder and point the model to that folder with
 `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT` (or `--dat_dir=...` per run); parameter tables
 missing there are taken from `scm4opt/data/`. Further input files copied into
 `scm4opt/data/` are git-ignored.
@@ -121,7 +121,9 @@ heat uptake (ocean plus land, `Heat Uptake`); `--temp_ref=1` restores the
 start-of-year temperatures of the v3.0.1 submission. The emission rows hold the annual
 input values (the steps interpolate between them, so yearly means moved part of a pulse
 or step change into the year before); `--ems_ref=1` restores those yearly means, as in
-the v3.0.1 submission.
+the v3.0.1 submission. Concentrations, effective radiative forcing and carbon pools are
+annual means as well; `--state_ref=1` restores their start-of-year values of the v3.0.1
+submission.
 
 ## Tests
 

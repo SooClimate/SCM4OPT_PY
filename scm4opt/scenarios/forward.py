@@ -67,7 +67,7 @@ Not supported: --use_ncycle (the N-cycle module is not implemented), --scen=ssp1
 """
 
 import sys
-from dataclasses import fields
+from dataclasses import fields, replace as dc_replace
 
 import numpy as np
 
@@ -79,7 +79,8 @@ from ..core.config import RunConfig
 from ..core.constants import PPM2GTC
 from ..physics.doeclim import (DoeclimDrivers, DoeclimStep, delsst, doeclim_step, glue, load_doeclim_params,
                       scm_ftot)
-from ..physics.forcing import ForcingDrivers, ForcingStep, forcing_from_data, forcing_step, load_forcing_params
+from ..physics.forcing import (ForcingDrivers, ForcingStep, forcing_from_data, forcing_step,
+                      load_forcing_params, pi_reference)
 from ..io.inputs import load_inputs
 from ..physics.land import LandRates, Start1850, deltem, land_step, load_land_params
 from ..physics.ocean_models import OceanDrivers, get_ocean_model
@@ -99,6 +100,188 @@ def load_params(cfg, nsteps):
         land=load_land_params(cfg),
         ocean=get_ocean_model(cfg.ocean.ocean_model).load_params(cfg),
     )
+
+
+def co2_pulse_shape(t, year):
+    """Weights per step of a 1 GtC pulse in `year`: an annual value interpolated linearly
+    to the steps (a triangle over the 11 steps around year.0, as the esm-pi-CO2pulse input),
+    divided by the 6 steps per year, so that the weights sum to 1."""
+    k = np.rint((np.asarray(t.tval, dtype=float) - year) * 6)
+    return np.where(np.abs(k) < 6, (1 - np.abs(k) / 6) / 6, 0.0)
+
+
+def apply_co2_emissions(inp):
+    """--co2_compat_from and --co2_pulse: the CO2 fossil emissions of an emission-driven
+    run. With --co2_compat_from=<rname> the same member is first run concentration-driven
+    for <rname> (--load_conc=all) and its compatible emissions (scm_eind_co2_compat) replace
+    the input; the atmospheric pool then starts at that run's first-step CO2, so the
+    emission-driven run reproduces its concentrations. With --co2_branch_cum=<PgC> they are
+    used until their cumulative sum (with land use) reaches that amount, the step reaching it
+    cut to the exact amount, and 0 after (the run of <rname> may be shorter, e.g. 1pctCO2 to
+    2100 for esm-1pct-brch-*PgC to 2500). --co2_pulse adds the pulse.
+    Returns the inputs unchanged when neither option is set."""
+    import dataclasses
+    cfg = inp.cfg
+    if not cfg.co2_compat_from and not cfg.co2_pulse:
+        return inp
+    co2 = inp.gi("co2")
+    eind = inp.eind.copy()
+    if cfg.co2_compat_from:
+        if cfg.load_conc == "all" or cfg.fix_conc:
+            raise ValueError("--co2_compat_from needs emission-driven CO2 (--load_conc=nco2)")
+        ref_cfg = dataclasses.replace(cfg, rname=cfg.co2_compat_from, load_conc="all",
+                                      co2_compat_from=None, co2_pulse=None, rout3=None,
+                                      cout5=None, co2_conc_initial=None)
+        ref_inp = load_inputs(ref_cfg)
+        if ref_inp.t.n != inp.t.n and not (cfg.co2_branch_cum and ref_inp.t.n < inp.t.n):
+            raise ValueError(f"--co2_compat_from={cfg.co2_compat_from}: {ref_inp.t.n} steps, "
+                             f"{cfg.rname} has {inp.t.n}")
+        ref = run(ref_inp.cfg, ref_inp)
+        if cfg.co2_branch_cum:
+            tot = ref["scm_ems_co2_compat"]         # GtC per step, with land use
+            cum = np.cumsum(tot)
+            k = int(np.argmax(cum >= cfg.co2_branch_cum))
+            if cum[k] < cfg.co2_branch_cum:
+                raise ValueError(f"--co2_branch_cum={cfg.co2_branch_cum}: {cfg.co2_compat_from} "
+                                 f"reaches {cum[-1]:.1f} PgC only")
+            e = np.zeros(inp.t.n)
+            e[:k] = tot[:k]
+            e[k] = cfg.co2_branch_cum - (cum[k - 1] if k else 0.0)
+            eind[:, co2] = e - inp.elnd[:, co2]
+        else:
+            eind[:, co2] = ref["scm_eind_co2_compat"]
+        cfg = dataclasses.replace(cfg, co2_conc_initial=float(ref["scm_atmoCO2"][0]))
+    if cfg.co2_pulse:
+        eind[:, co2] += cfg.co2_pulse * co2_pulse_shape(inp.t, cfg.co2_pulse_year)
+    ems = inp.ems.copy()
+    ems[:, co2] = eind[:, co2] + inp.elnd[:, co2]
+    return dataclasses.replace(inp, cfg=cfg, eind=eind, ems=ems)
+
+
+RAMP_TCRE_FROM = "esm-flat10"           # 10 PgC/yr: 1000 PgC at year 100
+RAMP_START = 1850
+RAMP_UP_CUT = 50                        # years per K of the first ramp-up search pass
+RAMP_CHUNK = 50                         # years added per further search pass
+
+
+def annual_mean(t, x):
+    """Years and annual means of a step series (steps y.0 .. y.833 make year y)."""
+    yr = np.floor(np.asarray(t.tval, dtype=float) + 1e-6).astype(int)
+    years = np.unique(yr)
+    return years, np.bincount(yr - years[0], weights=x) / np.bincount(yr - years[0])
+
+
+def gwl_year(years, tas, level, first, above=True):
+    """First year >= first whose 31-year centred mean of tas is >= level (above) or
+    < level; None if there is none (a full window is needed)."""
+    m31 = np.convolve(tas, np.ones(31) / 31, mode="valid")   # centred on years[15:-15]
+    yc = years[15:len(years) - 15]
+    hit = (m31 >= level) if above else (m31 < level)
+    hit &= yc >= first
+    return int(yc[hit][0]) if hit.any() else None
+
+
+def apply_co2_ramp(inp):
+    """--ramp_warming / --ramp_rate (TIPMIP esm-up2p0 family): the CO2 fossil emissions of
+    a ramp-up at a constant rate from 1850, optionally stopped at a warming level
+    (--ramp_gwl) and followed by a ramp-down (--ramp_down_after, --ramp_down_gwl).
+    The model is causal, so the branch years are found by full reruns of the same member:
+    the run without CO2 emissions (pre-industrial reference: the mean of 1850-1880), the
+    ramp-up (year Y of --ramp_gwl), the ramp-down from Y + 1 + ramp_down_after (year Z of
+    --ramp_down_gwl). Emissions are 0 after Y, and after Z. Each search pass runs the
+    ramp only up to a cut c (0 after it), extended in steps of RAMP_CHUNK years until the
+    year is found at or before c - 15: the 31-year mean there is that of the open-ended
+    ramp, which would leave the model's bounds in the hottest members (ramp-up beyond
+    10 K) and in all members (ramp-down far below pre-industrial CO2). The first cut of the
+    ramp-up is the nominal year of --ramp_gwl at 2 K per century.
+    Returns the inputs unchanged when neither option is set."""
+    import dataclasses
+    cfg = inp.cfg
+    if cfg.ramp_warming is None and cfg.ramp_rate is None:
+        return inp
+    if cfg.load_conc == "all" or cfg.fix_conc:
+        raise ValueError("--ramp_warming needs emission-driven CO2")
+    if cfg.ramp_down_after is not None and cfg.ramp_gwl is None:
+        raise ValueError("--ramp_down_after needs --ramp_gwl")
+    plain = dict(ramp_warming=None, ramp_rate=None, ramp_gwl=None, ramp_down_after=None,
+                 co2_compat_from=None, co2_pulse=None, rout3=None, cout5=None)
+    rate = cfg.ramp_rate
+    if rate is None:                    # TCRE of the member's esm-flat10
+        ref_inp = load_inputs(dataclasses.replace(cfg, rname=RAMP_TCRE_FROM, **plain))
+        years, tas = annual_mean(ref_inp.t, run(ref_inp.cfg, ref_inp)["scm_tatm"])
+        tcre = tas[(years >= 1940) & (years <= 1960)].mean() - tas[years == 1850][0]
+        rate = 10.0 * cfg.ramp_warming / tcre
+        cfg = dataclasses.replace(cfg, ramp_rate=float(rate))
+
+    co2 = inp.gi("co2")
+    yr = np.floor(np.asarray(inp.t.tval, dtype=float) + 1e-6).astype(int)
+
+    def with_ems(e):                    # e: PgC/yr per step
+        eind = inp.eind.copy()
+        eind[:, co2] = e / 6
+        ems = inp.ems.copy()
+        ems[:, co2] = eind[:, co2] + inp.elnd[:, co2]
+        return dataclasses.replace(inp, cfg=cfg, eind=eind, ems=ems)
+
+    def tas_of(e):
+        i = with_ems(e)
+        return annual_mean(i.t, run(i.cfg, i)["scm_tatm"])
+
+    def search(e, first, value, level, above, cut):
+        """First year >= first of the 31-year mean crossing level with e = value from
+        first to the cut; returns it and e with the value up to that year."""
+        e = e.copy()
+        while True:
+            if cut - 15 > yr[-1]:
+                raise ValueError(f"--ramp_gwl={cfg.ramp_gwl} / --ramp_down_gwl="
+                                 f"{cfg.ramp_down_gwl}: not reached by {yr[-1] - 15}")
+            e[yr >= first] = np.where(yr[yr >= first] <= cut, value, 0.0)
+            years, tas = tas_of(e)
+            y = gwl_year(years, tas - t_pi, level, first, above)
+            if y is not None and y <= cut - 15:
+                e[yr >= first] = np.where(yr[yr >= first] <= y, value, 0.0)
+                return y, e
+            cut += RAMP_CHUNK
+
+    e = np.where(yr >= RAMP_START, rate, 0.0)
+    if cfg.ramp_gwl is not None:
+        years, pi = tas_of(np.zeros(len(yr)))
+        t_pi = pi[(years >= RAMP_START) & (years <= RAMP_START + 30)].mean()
+        y, e = search(e, RAMP_START, rate, cfg.ramp_gwl, True, RAMP_START - 1 + int(RAMP_UP_CUT * cfg.ramp_gwl))
+        if cfg.ramp_down_after is not None:
+            d = y + 1 + cfg.ramp_down_after
+            _, e = search(e, d, -rate, cfg.ramp_down_gwl, False, d + RAMP_CHUNK - 1)
+    return with_ems(e)
+
+
+def ramp_years(inp):
+    """Summary of a --ramp_warming pathway: rate, last ramp-up year, ramp-down years."""
+    e = inp.eind[:, inp.gi("co2")] * 6
+    yr = np.floor(np.asarray(inp.t.tval, dtype=float) + 1e-6).astype(int)
+    up, dn = yr[e > 0], yr[e < 0]
+    s = f"rate {inp.cfg.ramp_rate:.4f} PgC/yr, up {up[0]}-{up[-1]}"
+    return s + (f", down {dn[0]}-{dn[-1]}" if len(dn) else "")
+
+
+def apply_co2_pi(inp):
+    """--co2_rf_pi / --co2_carbon_pi without --co2_pi: with CO2 prescribed, co2_pi is the CO2
+    of the piControl input (the concentration the experiments start from); emission-driven,
+    run() uses co2_0. Returns the inputs unchanged otherwise."""
+    import dataclasses
+    cfg = inp.cfg
+    co2_prescribed = cfg.load_conc == "all" or cfg.fix_conc
+    if not (cfg.co2_rf_pi or cfg.co2_carbon_pi) or cfg.co2_pi is not None or not co2_prescribed:
+        return inp
+    return dataclasses.replace(inp, cfg=dataclasses.replace(cfg, co2_pi=pi_control_co2(cfg)))
+
+
+def pi_control_co2(cfg):
+    """The CO2 of the piControl input [ppm] (first step), with the options of cfg."""
+    import dataclasses
+    ref_cfg = dataclasses.replace(cfg, rname="piControl", co2_rf_pi=False, co2_carbon_pi=False,
+                                  rout3=None, cout5=None)
+    ref_inp = load_inputs(ref_cfg)
+    return float(ref_inp.conc.D_CO2[0] + load_params(ref_cfg, ref_inp.t.n)["chem"].co2_0)
 
 
 def run(cfg=None, inp=None):
@@ -129,8 +312,13 @@ def run(cfg=None, inp=None):
     scm = {k: np.zeros(N) for k in ("atmo_pool", "atmoCO2", "D_CO2", "tatm", "sst", "deltem",
                                     "delsst", "cca", "ftot")}
     chem = land = ocean = None
+    d_co2_pi = 0.0 if cfg.co2_pi is None else cfg.co2_pi - pc.co2_0   # --co2_rf_pi, --co2_carbon_pi
     s1850 = Start1850(pl, inp.t.index("1850") if cfg.first_year == 1750 else None)
-    for n in range(N):
+    # --carbon_dtemp: step of the temperatures read by the carbon cycle (0 without it)
+    dtc = (np.where(np.asarray(inp.t.tval) >= cfg.carbon_dtemp_year - 1e-6, cfg.carbon_dtemp, 0.0)
+           if cfg.carbon_dtemp else np.zeros(N))
+    dts = np.zeros(N)                   # step of scm_D_sst: alpha * dtc, alpha = sst / tatm of
+    for n in range(N):                  # the step before the first one (set in the loop)
         # 1. atmosphere (scm_ATMOEQ, scm_ATMOCO2EQ, scm_D_CO2_EQ)
         if cfg.load_conc == "all":      # CO2 prescribed
             co2 = pc_.D_CO2[n] + pc.co2_0
@@ -156,10 +344,22 @@ def run(cfg=None, inp=None):
         chem = chemistry_step(pc, chem, ChemDrivers(inp.ems[n], inp.ems_1850, gi, halo_idx,
                                                     tatm_prev, presc))
 
-        # 3. forcing
-        f = forcing_step(pf, ForcingDrivers(d_co2, chem, inp.ems[n, ibc], inp.land_cover[n],
-                                            inp.rf_con[n], inp.rf_volc[n], inp.rf_solar[n],
-                                            inp.rf_dust[n], pc.d_ebb_bc))
+        # 3. forcing (--co2_rf_pi: the CO2 forcing sees the pre-industrial CO2)
+        d_co2_rf = d_co2_pi if cfg.co2_rf_pi else d_co2
+        fd = ForcingDrivers(d_co2_rf, chem, inp.ems[n, ibc], inp.land_cover[n], inp.rf_con[n],
+                            inp.rf_volc[n], inp.rf_solar[n], inp.rf_dust[n], pc.d_ebb_bc)
+        if cfg.pi_ref and n == 0:       # --pi_ref: forcing relative to the pre-industrial state:
+            # the first step, but with CO2 prescribed the CO2 of piControl (abrupt-*: the first
+            # step is already perturbed); emission-driven, the first step is the initial pool
+            if cfg.load_conc == "all" or cfg.fix_conc:
+                co2_pi = cfg.co2_pi if cfg.co2_pi is not None else pi_control_co2(cfg)
+                fd0 = dc_replace(fd, d_co2=co2_pi - pc.co2_0)
+            else:
+                fd0 = fd
+            pi_ref = pi_reference(pf, pc, forcing_step(pf, fd0), chem)
+        if cfg.pi_ref:
+            fd = dc_replace(fd, pi_ref=pi_ref)
+        f = forcing_step(pf, fd)
         scm["ftot"][n] = scm_ftot(f, cfg.co2_only)
 
         # 4. DOECLIM
@@ -173,20 +373,30 @@ def run(cfg=None, inp=None):
         # 5. chemistry sinks and CH4 oxidation (scm_D_tatm = doe_tas)
         chem = chemistry_finish(pc, chem, ChemFinishDrivers(inp.ems[n], gi, g["scm_D_tatm"]))
 
+        if dtc[n] and not dts[n - 1]:   # first step: SST pattern of the member's warming
+            dts[n:] = dtc[n:] * scm["sst"][n - 1] / scm["tatm"][n - 1]
+
+        # --co2_carbon_pi: land and ocean see the pre-industrial CO2
+        co2_c, d_co2_c = ((pc.co2_0 + d_co2_pi, d_co2_pi) if cfg.co2_carbon_pi
+                          else (co2, d_co2))
+
         # 6. land (scm_DELTEMEQ: from scm_tatm at n-1 and n-2)
         scm["deltem"][n] = deltem(scm["tatm"][n - 1] if n else 0.0,
-                                  scm["tatm"][n - 2] if n > 1 else 0.0, n)
-        land = land_step(pl, land, s1850.drivers(n, co2, scm["deltem"][n], inp.elnd[n, ico2]))
+                                  scm["tatm"][n - 2] if n > 1 else 0.0, n) + dtc[n]
+        land = land_step(pl, land, s1850.drivers(n, co2_c, scm["deltem"][n], inp.elnd[n, ico2]))
 
         # 7. ocean (the selected plug-in uses the drivers it needs)
-        ocean = om.step(po, ocean, OceanDrivers(co2=co2, d_co2=d_co2, tatm=g["scm_tatm"],
-                                                d_sst=g["scm_D_sst"]))
+        ocean = om.step(po, ocean, OceanDrivers(co2=co2_c, d_co2=d_co2_c, tatm=g["scm_tatm"] + dtc[n],
+                                                d_sst=g["scm_D_sst"] + dts[n]))
 
         for k, v in (("chem", chem), ("forcing", f), ("doeclim", d), ("land", land),
                      ("ocean", ocean)):
             rec[k].append(v)
 
     out = _collect(rec, scm, pc, om)
+    if cfg.carbon_dtemp:                # report the climate the carbon cycle was given
+        out["scm_tatm"] = out["scm_tatm"] + dtc
+        out["scm_sst"] = out["scm_sst"] + dts
     if cfg.load_conc == "all" or cfg.fix_conc:     # CO2 prescribed: compatible emissions
         out["scm_eind_co2_compat"] = compatible_emissions(
             out["scm_atmoCO2"] * PPM2GTC, out["scm_emeth"], out["scm_atmoSeaFlux"],
@@ -274,6 +484,10 @@ def main(argv):
         return
     inp = load_inputs(config_from_flags(argv))
     cfg = inp.cfg
+    inp = apply_co2_pi(apply_co2_ramp(apply_co2_emissions(inp)))
+    cfg = inp.cfg
+    if cfg.ramp_rate is not None:
+        print(f"  ramp: {ramp_years(inp)}")
     out = run(cfg, inp)
     t = inp.t
     if cfg.rout3:

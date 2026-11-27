@@ -198,6 +198,9 @@ def load_land_params(cfg=None):
     """Land parameters of a run configuration."""
     cfg = cfg or RunConfig()
     p = _land_params(cfg.cm6mdl, cfg.dat_dir, cfg.scen, cfg.rname)
+    if cfg.pi_ref:      # regrowth 0 at the initial turnover times: the pools are a steady state
+        p = replace(p, **{f"regrow_inter_{k}": -getattr(p, f"regrow_gradi_{k}")
+                          * getattr(p, f"pool_0_{k}") / getattr(p, f"decay_0_{k}") for k in "phs"})
     if cfg.first_year != 1750:
         return p
     fb = cfg.lnd_fb_1850 or "fert"
