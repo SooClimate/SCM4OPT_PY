@@ -338,7 +338,7 @@ Fields: `rfc_CO2_Cbar`, `rfc_CH4_Mbar`, `rfc_N2O_Nbar`, `rfc_CO2`, `rfc_CH4`, `r
 
 Inputs of one forcing step n.
 
-Fields: `d_co2`, `chem`, `ems_bc`, `land_cover`, `con`, `volc`, `solar`, `dust`, `d_ebb_bc`
+Fields: `d_co2`, `chem`, `ems_bc`, `land_cover`, `con`, `volc`, `solar`, `dust`, `d_ebb_bc`, `pi_ref`
 
 ### `load_forcing_params(cfg=None, efficacy=None, baselines=None)`
 
@@ -369,7 +369,16 @@ ems_bc     : dat_ems(n,"bc") [per step]
 land_cover : land_cover_WORLD(n) (11, 5) [Mha]
 con, volc, solar, dust : rfc_con / rfc_volc / rfc_solar / rfc_DUST(n) [W/m2]
 d_ebb_bc   : biomass-burning BC anomaly added to ems_bc for BC on snow
+pi_ref     : --pi_ref, {rfc_* name: value} subtracted from those components (pi_reference)
 Returns a ForcingStep; its erf_tot is DOECLIM's forcing at n.
+
+### `pi_reference(p, pc, f0, chem0)`
+
+--pi_ref: the forcing of the pre-industrial state of an idealised experiment, from the
+first step (f0, chem0): CO2, CH4, N2O and stratospheric H2O, and the CH4 and N2O terms of
+the tropospheric and stratospheric O3 (whose first step is not computed from them). The
+forcing of the experiment is then relative to its pre-industrial state, whatever the
+reference concentrations of the forcing formulas (--ch4rfc).
 
 ### `forcing_from_data(p, comp, halo, con)`
 

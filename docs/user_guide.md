@@ -56,8 +56,8 @@ The model reads two kinds of data:
 
 The scenario inputs of the RCMIP3 experiments `historical`, `esm-hist`, `esm-allGHG-hist` (from 1850 and from 1750) are
 included in `scm4opt/data/` of this repository. The others are distributed separately
-as SCM4OPT_PY_DAT, published on Zenodo (from 1850 only so far):
-[doi:10.5281/zenodo.23718272](https://doi.org/10.5281/zenodo.23718272). Use them from their own folder with `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT`,
+as SCM4OPT_PY_DAT, published on Zenodo:
+[doi:10.5281/zenodo.24581537](https://doi.org/10.5281/zenodo.24581537). Use them from their own folder with `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT`,
 or copy the four folders into `scm4opt/data/`. They are listed with their size and SHA-256
 checksum in `inputs_manifest.csv` of the data folder:
 
@@ -100,7 +100,7 @@ there:
 | `contrib_rfc` | forcing components read from files, then effective forcing and DOECLIM only (no carbon cycle) | `--fol`, `--case`, `--minus_rfc`, `--fraction` |
 | `tcre`, `tcre2` | a `contrib` run with the settings of the TCRE analyses (transient climate response to cumulative emissions): natural forcing off, a fixed DOECLIM parameter set, the alternative land and Hector initialisation | as `contrib` |
 
-`scm4opt ensemble --list-rcmip3` prints the 135 RCMIP3 experiments.
+`scm4opt ensemble --list-rcmip3` prints the 145 RCMIP3 experiments.
 
 ### Frequently used options
 
@@ -111,7 +111,7 @@ there:
 | `--ocean_model=osc\|hector` | ocean carbon model: OSCAR-type mixed layer (default) or Hector v1.0 four-box ocean (`--same_alk=1`: one alkalinity) |
 | `--clim_sensi=<K>` | equilibrium climate sensitivity overriding the calibration |
 | `--co2_conc_initial=<ppm>` | CO2 of the atmospheric carbon pool at the first step (default 284, or 278.00745 with `--first_year=1750`; former name `--co2_conc_1850`, still accepted). When CO2 is prescribed (`--load_conc=all`, `--fix_conc=1`), the run outputs the compatible CO2 emissions `scm_eind_co2_compat` (fossil and industry) and `scm_ems_co2_compat` (plus land use). Running emission-driven with these emissions and `--co2_conc_initial` set to the prescribed first-year value reproduces the prescribed concentrations |
-| `--rcmip_compat_ems=1` | with `--rout3`: where CO2 is prescribed, the RCMIP3 rows `Emissions\|CO2` and `Emissions\|CO2\|Fossil and Industry` hold the compatible emissions instead of the input emissions (the other rows are unchanged; emission-driven runs are not affected). The 1850 value sums five of the six steps, because the first step has no compatible emission |
+| `--rcmip_compat_ems=1` | with `--rout3`: where CO2 is prescribed, the RCMIP3 rows `Emissions\|CO2` and `Emissions\|CO2\|Fossil and Industry` hold the compatible emissions instead of the input emissions (the other rows are unchanged; emission-driven runs are not affected). The 1850 value sums five of the six steps, because the first step has no compatible emission. A standard option of the concentration-driven idealised experiments (piControl, 1pctCO2*, abrupt-*) and of the carbon-cycle experiments (*-bgc, *-rad, hist-ext-carbon, hist-ext-climstep-carbon), whose input CO2 emissions come from other models |
 | `--<process>_mdl=<choice>` | the chemistry, forcing and ocean process choices (e.g. `--OHSNK_mdl=CMAM`); see options.md |
 | `--ref_compat=0` | corrected behaviour instead of the reference quirks (section 6) |
 | `--climate_model=<name>` | the `climate_model` written in the RCMIP3 rows (default `SCM4OPT(PY)v4.0`) |
@@ -119,11 +119,35 @@ there:
 
 The complete list with defaults is [options.md](options.md).
 
+### Experiment options
+
+These options set up the present-day pulse and climate-step experiments (ClimIRF) and
+the C4MIP coupling experiments and the TIPMIP warming-rate experiments; the RCMIP3 runners pass them through the standard
+options of each experiment.
+
+| option | meaning |
+|---|---|
+| `--co2_compat_from=<rname>` | emission-driven CO2 (`--load_conc=nco2`): the same member is first run with the concentrations of `<rname>` prescribed, and its compatible CO2 emissions replace the fossil CO2 emissions; the emission-driven run then reproduces those concentrations (`esm-hist-ext` from `hist-ext`) |
+| `--co2_branch_cum=<PgC>` | with `--co2_compat_from`: the compatible emissions are used until their cumulative sum reaches that amount (the step reaching it cut to the exact amount), then 0; the run of `<rname>` may be shorter (`esm-1pct-brch-750PgC`, `-1000PgC`, `-2000PgC` from `1pctCO2`) |
+| `--pi_ref=1\|0` | idealised pre-industrial reference: the CO2, CH4, N2O and stratospheric H2O forcing and the CH4/N2O parts of the O3 forcing are taken relative to the pre-industrial state (the first step; with CO2 prescribed, the CO2 of piControl), and the land regrowth relative to its pre-industrial value, so that the land pools start in steady state. piControl then stays at zero (drift within 0.001 K over 550 years; esm-piControl within 0.01 K and 0.5 ppm), for either `--ch4rfc`. Default: on for the RCMIP3 experiments without a historical period (`RCMIP3_NO_1750`), off for all others |
+| `--ems_base0=1` | aerosol and halogen emission baseline 0 (the pre-industrial value of the idealised inputs) instead of the first-step emissions, for inputs whose first step is not pre-industrial (`esm-allGHG-flat10nc-zec`, `-flat0nc-zec`, `-flat0aer-zec`, `-flat0n2och4-zec`) |
+| `--co2_pulse=<GtC>`, `--co2_pulse_year=<year>` | CO2 pulse added to the fossil emissions in that year (default 2027), spread over the steps as an interpolated annual value; negative for a removal (`esm-hist-ext-CO2pulse`, `esm-hist-ext-cdr-pulse`: ±100) |
+| `--carbon_dtemp=<K>`, `--carbon_dtemp_year=<year>` | step change of the temperatures the carbon cycle reads, from that year on (default 2027): the land and the Hector ocean get the step, the OSCAR ocean's sea-surface temperature gets alpha times the step, with alpha the member's ratio of sea-surface to surface air warming in the year before. The climate model is unchanged; the reported temperatures include the step (`hist-ext-climstep-carbon`: 0.1) |
+| `--co2_rf_pi=1` | biogeochemically coupled (C4MIP bgc): the CO2 forcing sees the pre-industrial CO2, land and ocean the actual CO2 (`1pctCO2-bgc`, `abrupt-2xCO2-bgc`, `hist-co2-bgc`, `esm-pi-pulse500-bgc`) |
+| `--co2_carbon_pi=1` | radiatively coupled (C4MIP rad): land and ocean see the pre-industrial CO2, the CO2 forcing the actual CO2 (`1pctCO2-rad`, `abrupt-2xCO2-rad`) |
+| `--co2_pi=<ppm>` | the pre-industrial CO2 of the two options above; default: the piControl input CO2 when CO2 is prescribed, else the model's pre-industrial CO2 (284 ppm) |
+| `--ramp_warming=<K per century>` | emission-driven CO2: constant CO2 emissions from 1850 of 10 × ramp_warming / TCRE PgC/yr, with the member's TCRE (K per 1000 PgC) from its `esm-flat10` run (warming of 1940–1960 over 1850); `--ramp_rate=<PgC/yr>` gives the rate instead (`esm-up2p0` family: 2, that is 20/TCRE) |
+| `--ramp_gwl=<K>` | emissions stop (0) from the year after the 31-year centred mean of surface air temperature, relative to the member's pre-industrial mean (1850–1880 of its run without CO2 emissions), reaches this warming level (`esm-up2p0gwl2p0`: 2, `esm-up2p0gwl4p0`: 4) |
+| `--ramp_down_after=<years>`, `--ramp_down_gwl=<K>` | after that many years at 0, emissions of minus the rate until the 31-year mean falls below `--ramp_down_gwl` (default 0, pre-industrial), then 0 (`esm-up2p0-gwl2p0-50y-dn2p0`, `esm-up2p0-gwl4p0-50y-dn2p0`: 50; `esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0`: 50 and 2). The branch years are found by reruns of the same member, so a run takes several times as long |
+
 ### Runs from 1750 (`--first_year=1750`)
 
 By default an RCMIP3 run starts in 1850 from an equilibrium state (the RCMIP3 inputs). With
 `--scen=rcmip3 --first_year=1750` it starts in 1750 instead, for example for assessments that
-use 1750 as the pre-industrial reference:
+use 1750 as the pre-industrial reference. This is defined for the experiments that start
+with the historical period; the idealised, pre-industrial based ones (piControl, 1pctCO2,
+abrupt-*, esm-flat*, esm-bell-*, esm-up2p0*, ...; `RCMIP3_NO_1750` in `rcmip3_data.py`) run
+from 1850 only (an error, or skipped by `scm4opt ensemble`):
 
 - inputs: the `_1750` files, `RCMIP3/<rname>_1750.csv` and `RCMIP3/<rname>_conc_1750.csv`
   (concentrations as anomalies from 1750) and `nat/*_rcmip3_<group>_bimon_1750.csv`;
@@ -160,7 +184,7 @@ concentration-driven, `--load_conc=nco2` for `esm-*` experiments). Results go to
 or the repository folder (`--out` sets the results folder). Exit codes: 3 for missing
 inputs, 4 if the Python cannot import the model's dependencies.
 
-All 135 experiments, one after the other:
+All 145 experiments, one after the other:
 
 ```bash
 bash scm4opt/run_rcmip3_all_py.sh -j 8 --out-dir /path/to/output/

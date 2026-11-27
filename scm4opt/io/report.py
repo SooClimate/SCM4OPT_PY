@@ -214,6 +214,11 @@ PER_STEP_COMPAT = frozenset(("doe_heatflux",))
 # the year); --temp_ref=1: at the start of the year, as in the reference submission files
 ANNUAL_MEAN_TEMPS = ("scm_tatm", "scm_sst")
 
+# concentrations, effective radiative forcing and carbon pools (RCMIP3 variable categories)
+# exported as annual means, as the temperatures; --state_ref=1: at the start of the year,
+# as in the reference submission files
+ANNUAL_MEAN_STATES = ("Atmospheric Concentrations", "Effective Radiative Forcing", "Carbon Pool")
+
 # input emissions (dat_sce_ems_<species>): exported as the annual input, the value at the
 # whole-year step (the steps interpolate linearly between the annual inputs, so a yearly mean
 # would spread a pulse or a step change into the year before); --ems_ref=1: the yearly mean
@@ -222,7 +227,7 @@ INPUT_EMISSIONS = "dat_sce_ems_"
 
 
 def load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=False,
-                        temp_ref=False, ems_ref=False):
+                        temp_ref=False, ems_ref=False, state_ref=False):
     """output_mapping.csv rows with rpt_out == 1 (the reported outputs).
 
     first_year : 1750 (--first_year=1750): the concentration offsets rpt_var0 of the gases
@@ -241,6 +246,9 @@ def load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=Fa
                  their annual means.
     ems_ref    : input emissions (INPUT_EMISSIONS) as yearly means over the steps, as in the
                  reference submission files (--ems_ref=1); default: the annual input values.
+    state_ref  : concentrations, effective radiative forcing and carbon pools
+                 (ANNUAL_MEAN_STATES) at the start of each year, as in the reference
+                 submission files (--state_ref=1); default: their annual means.
     """
     m = pd.read_csv(path or data_path(DAT_DIR, "RCMIP3_src", "output_mapping.csv"))
     m = m[(m["rpt_out"] == 1) & m["rpt_var"].notna()].copy()
@@ -271,6 +279,9 @@ def load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=Fa
     m = m[~tot] if href else m
     mean = m["rpt_var"].isin(("doe_heatflux_tot",) + (() if temp_ref else ANNUAL_MEAN_TEMPS))
     m.loc[mean, "aggregate_to_year"] = True
+    if not state_ref:
+        m.loc[m["Variable"].astype(str).str.strip().str.startswith(ANNUAL_MEAN_STATES),
+              "aggregate_to_year"] = True
     if not ems_ref:
         m.loc[m["rpt_var"].str.startswith(INPUT_EMISSIONS), "aggregate_to_year"] = False
     return m
@@ -320,13 +331,13 @@ def rcmip_rows(rep, inp, mapping=None, template=None, climate_model=None, r_comp
                that are zero everywhere get no row; False averages all steps and keeps
                every row.
     The mapping defaults to load_output_mapping(ref_compat=--ref_compat,
-    heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref).
+    heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref, state_ref=--state_ref).
     """
     cfg = inp.cfg
     r_compat = cfg.ref_compat if r_compat is None else r_compat
     m = (load_output_mapping(ref_compat=cfg.ref_compat, first_year=cfg.first_year,
                              heat_ref=cfg.doe_heat_ref, temp_ref=cfg.temp_ref,
-                             ems_ref=cfg.ems_ref)
+                             ems_ref=cfg.ems_ref, state_ref=cfg.state_ref)
          if mapping is None else mapping)
     if cfg.rcmip_compat_ems:
         m = m.copy()

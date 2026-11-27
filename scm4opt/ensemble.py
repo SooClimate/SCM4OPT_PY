@@ -21,7 +21,8 @@ Usage (from anywhere):
   python3 -m scm4opt.ensemble --list-rcmip3                          # all experiments
 For --scen=rcmip3 the experiment's standard options are added (--load_conc=all for
 concentration-driven, --load_conc=nco2 for esm-* experiments; rcmip3_data.py), unless
---no-standard-options or given explicitly after --. Missing inputs: exit code 3.
+--no-standard-options or given explicitly after --. Missing inputs, or --first_year=1750
+with an experiment without a historical period (rcmip3_data.RCMIP3_NO_1750): exit code 3.
 
 Directories (environment values are honoured when already set):
   mdl_dir  repository root (default: two levels above this file)
@@ -125,6 +126,11 @@ def main(argv=None):
 
     # inputs of the experiment: stop early (exit code 3) if they are missing
     if args.scen == "rcmip3":
+        from .scenarios.rcmip3_data import RCMIP3_NO_1750
+        if y1750 and args.rname in RCMIP3_NO_1750:
+            print(f"SCM4OPT Python ensemble: rname={args.rname}: no historical period, not "
+                  "run with --first_year=1750; skipped")
+            return 3
         dat = Path(next((a.split("=", 1)[1] for a in extra if a.startswith("--dat_dir=")), DAT_DIR))
         sfx = "_1750" if y1750 else ""
         need = [f"{args.rname}{sfx}.csv"] + ([f"{args.rname}_conc{sfx}.csv"]

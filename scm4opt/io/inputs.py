@@ -262,6 +262,8 @@ def load_emissions(cfg, t):
             elnd[:, j] = sce[f"{g}l"].to_numpy()
     ems = eind + elnd
     ems_1850 = ems[0].copy()            # first year (1850, or 1750): aerosol baseline
+    if cfg.ems_base0:                   # --ems_base0: the pre-industrial value 0
+        ems_1850[:] = 0.0
     return eind, elnd, ems, ems_1850
 
 

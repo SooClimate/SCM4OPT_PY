@@ -26,7 +26,7 @@ Usage:
   python3 -m scm4opt.io.rcmip_export --sce=ssp585 --run_suffix=_hector   # Hector ensemble
   python3 -m scm4opt.io.rcmip_export                 # every RCMIP3 experiment found
 Options (also with "-" instead of "_"):
-  --sce NAME        experiment (repeat or comma-separate; default: all 135, those found)
+  --sce NAME        experiment (repeat or comma-separate; default: all 145, those found)
   --csv_dir DIR     folder holding rcmip_<sce>/ (default: $mdl_dir, else as ensemble.py)
   --out_dir DIR     output folder (default: <csv_dir>/rcmip3_ens<run_suffix>)
   --out_csv FILE    output file, with a single --sce only
@@ -229,6 +229,10 @@ def _parser():
     ap.add_argument("--ems_ref", "--ems-ref", type=int, choices=(0, 1), default=0,
                     help="--src report: 1 exports the input emissions as yearly means over the "
                          "steps, as in the reference submission files; default: annual inputs")
+    ap.add_argument("--state_ref", "--state-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the concentrations, effective radiative forcing "
+                         "and carbon pools at the start of each year, as in the reference "
+                         "submission files; default: annual means")
     ap.add_argument("--climate_model", "--climate-model", default=CLIMATE_MODEL,
                     help=f"climate_model of the rows (default {CLIMATE_MODEL}; keep: as in the members)")
     ap.add_argument("-j", "--jobs", "--nthread", type=int,
@@ -252,7 +256,7 @@ def main(argv=None):
     mapping = load_output_mapping(args.outmap_csv or data_path(DAT_DIR, "RCMIP3_src", "output_mapping.csv"),
                                   ref_compat=bool(args.ref_compat), first_year=first_year,
                                   heat_ref=bool(args.doe_heat_ref), temp_ref=bool(args.temp_ref),
-                                  ems_ref=bool(args.ems_ref))
+                                  ems_ref=bool(args.ems_ref), state_ref=bool(args.state_ref))
     template = template_columns(args.template_csv)
     saved, no_folder, no_files = 0, [], []
     for sce in scenarios:
