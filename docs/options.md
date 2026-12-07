@@ -78,6 +78,7 @@ All options are given as `--name=value` flags (booleans `=1` / `=0`, `--cm6mdl=N
 | `--temp_ref` | bool | `False` | --temp_ref=1: RCMIP3 Surface Air/Ocean Temperature Change at the start of each year, as in the SCM4OPT v4.1 reference results; default: annual means |
 | `--ems_ref` | bool | `False` | --ems_ref=1: RCMIP3 Emissions rows as yearly means over the steps, as in the SCM4OPT v4.1 reference results; default: the annual input values (report.INPUT_EMISSIONS) |
 | `--state_ref` | bool | `False` | --state_ref=1: RCMIP3 concentrations, effective radiative forcing and carbon pools at the start of each year, as in the SCM4OPT v4.1 reference results; default: annual means (report.ANNUAL_MEAN_STATES) |
+| `--last_year_mean` | bool | `True` | --scen=rcmip3: run the 5 steps after last_year.0 too (inputs a file has no value for are held at last_year, prescribed concentrations continue their last annual change), so that the last year's annual means cover the whole year; --last_year_mean=0: end at last_year.0 (the last year is then that single step) |
 | `--rcmip_csv` | bool | `True` | with --rout3, also write the RCMIP3 template CSV |
 | `--rcmip_compat_ems` | bool | `False` | --rcmip_compat_ems=1: where CO2 is prescribed, the RCMIP3 rows Emissions\|CO2 and Emissions\|CO2\|Fossil and Industry hold the compatible emissions (scm_ems_co2_compat, scm_eind_co2_compat) instead of the scenario's input emissions |
 | `--report_csv` | bool | `True` | with --rout3, write the per-step report CSV (~27 MB per run) |

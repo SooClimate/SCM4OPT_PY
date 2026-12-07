@@ -57,7 +57,7 @@ The model reads two kinds of data:
 The scenario inputs of the RCMIP3 experiments `historical`, `esm-hist`, `esm-allGHG-hist` (from 1850 and from 1750) are
 included in `scm4opt/data/` of this repository. The others are distributed separately
 as SCM4OPT_PY_DAT, published on Zenodo:
-[doi:10.5281/zenodo.24581537](https://doi.org/10.5281/zenodo.24581537). Use them from their own folder with `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT`,
+[doi:10.5281/zenodo.24640296](https://doi.org/10.5281/zenodo.24640296) (unzip the full archive first, then any update archive over it). Use them from their own folder with `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT`,
 or copy the four folders into `scm4opt/data/`. They are listed with their size and SHA-256
 checksum in `inputs_manifest.csv` of the data folder:
 
@@ -100,7 +100,7 @@ there:
 | `contrib_rfc` | forcing components read from files, then effective forcing and DOECLIM only (no carbon cycle) | `--fol`, `--case`, `--minus_rfc`, `--fraction` |
 | `tcre`, `tcre2` | a `contrib` run with the settings of the TCRE analyses (transient climate response to cumulative emissions): natural forcing off, a fixed DOECLIM parameter set, the alternative land and Hector initialisation | as `contrib` |
 
-`scm4opt ensemble --list-rcmip3` prints the 145 RCMIP3 experiments.
+`scm4opt ensemble --list-rcmip3` prints the 148 RCMIP3 experiments.
 
 ### Frequently used options
 
@@ -184,7 +184,7 @@ concentration-driven, `--load_conc=nco2` for `esm-*` experiments). Results go to
 or the repository folder (`--out` sets the results folder). Exit codes: 3 for missing
 inputs, 4 if the Python cannot import the model's dependencies.
 
-All 145 experiments, one after the other:
+All 148 experiments, one after the other:
 
 ```bash
 bash scm4opt/run_rcmip3_all_py.sh -j 8 --out-dir /path/to/output/

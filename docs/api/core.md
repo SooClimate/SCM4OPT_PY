@@ -43,12 +43,18 @@ Fields: `O3Tradeff_mdl`, `O3Sradeff_mdl`, `POAradeff_mdl`, `SO4radeff_mdl`, `BCr
 
 ### class `RunConfig`
 
-Fields: `scen`, `psce`, `psrc`, `hsrc`, `land`, `lcov`, `rgn`, `csec`, `ems`, `cm6mdl`, `rname`, `use_ncycle`, `ch4rfc`, `nat_grp`, `tproj`, `thist`, `tyear`, `byear`, `dyear`, `rdc_rfc`, `rdc_lcc`, `zero_nature`, `clim_sensi`, `doe_est`, `doe_eff`, `doe_rlam`, `use_ssp534`, `co2_only`, `load_conc`, `load_AGAGE`, `load_NOAA`, `fix_conc`, `co2_conc_initial`, `co2_compat_from`, `co2_pulse`, `co2_pulse_year`, `co2_branch_cum`, `pi_ref`, `ems_base0`, `carbon_dtemp`, `carbon_dtemp_year`, `co2_rf_pi`, `co2_carbon_pi`, `co2_pi`, `ramp_warming`, `ramp_rate`, `ramp_gwl`, `ramp_down_after`, `ramp_down_gwl`, `lnd_fb_1850`, `norgrwth_pre1850`, `fol`, `case`, `minus_rfc`, `fraction`, `minus_ems`, `rdc_ems`, `rdc_mix`, `use_cm`, `reduce_after_cm`, `rout3`, `cout5`, `ctag`, `climate_model`, `ref_compat`, `doe_heat_ref`, `temp_ref`, `ems_ref`, `state_ref`, `rcmip_csv`, `rcmip_compat_ems`, `report_csv`, `first_year`, `last_year`, `chem`, `ocean`, `forcing`, `dat_dir`
+Fields: `scen`, `psce`, `psrc`, `hsrc`, `land`, `lcov`, `rgn`, `csec`, `ems`, `cm6mdl`, `rname`, `use_ncycle`, `ch4rfc`, `nat_grp`, `tproj`, `thist`, `tyear`, `byear`, `dyear`, `rdc_rfc`, `rdc_lcc`, `zero_nature`, `clim_sensi`, `doe_est`, `doe_eff`, `doe_rlam`, `use_ssp534`, `co2_only`, `load_conc`, `load_AGAGE`, `load_NOAA`, `fix_conc`, `co2_conc_initial`, `co2_compat_from`, `co2_pulse`, `co2_pulse_year`, `co2_branch_cum`, `pi_ref`, `ems_base0`, `carbon_dtemp`, `carbon_dtemp_year`, `co2_rf_pi`, `co2_carbon_pi`, `co2_pi`, `ramp_warming`, `ramp_rate`, `ramp_gwl`, `ramp_down_after`, `ramp_down_gwl`, `lnd_fb_1850`, `norgrwth_pre1850`, `fol`, `case`, `minus_rfc`, `fraction`, `minus_ems`, `rdc_ems`, `rdc_mix`, `use_cm`, `reduce_after_cm`, `rout3`, `cout5`, `ctag`, `climate_model`, `ref_compat`, `doe_heat_ref`, `temp_ref`, `ems_ref`, `state_ref`, `last_year_mean`, `rcmip_csv`, `rcmip_compat_ems`, `report_csv`, `first_year`, `last_year`, `chem`, `ocean`, `forcing`, `dat_dir`
 
 ### `n_steps(cfg)`
 
 Number of model steps (1/6 yr) of a configuration, first_year..last_year inclusive
-(after the scenario's own horizon is applied, see resolve).
+plus the tail steps (after the scenario's own horizon is applied, see resolve).
+
+### `tail_steps(cfg)`
+
+Steps run after last_year.0 (last_year.167 .. last_year.833): 5 with --scen=rcmip3 and
+--last_year_mean (default), so that the last year's annual means and sums cover the whole
+year; else 0. They change no earlier step.
 
 ### `data_path(dat_dir, *parts)`
 

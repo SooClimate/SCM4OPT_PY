@@ -137,6 +137,37 @@ def test_rcmip_emissions_are_annual_inputs():
     assert abs(float(ref["1859"])) > 1
 
 
+def test_rcmip_last_year_is_a_full_year():
+    """--scen=rcmip3 runs the 5 steps after last_year.0, so the last year's annual means
+    cover the whole year; inputs without values there are held at last_year (prescribed
+    concentrations continue their last annual change), and the earlier steps are those of
+    --last_year_mean=0 (to round-off)."""
+    from scm4opt.io.report import build_report, rcmip_rows
+    flags = ["--scen=rcmip3", "--rname=1pctCO2", "--load_conc=all"]
+    inp, out = _run(flags)
+    ref_inp, ref = _run(flags + ["--last_year_mean=0"])
+    n = ref_inp.t.n
+    assert inp.t.n == n + 5 and inp.t.labels[n - 1:] == ("2100", "2100.167", "2100.333", "2100.5",
+                                                          "2100.667", "2100.833")
+    for k in ("scm_tatm", "scm_atmoCO2", "ocn_total_cpool", "lnd_terrest_pool"):
+        assert np.allclose(out[k][:n], ref[k], rtol=1e-11, atol=0)
+    rep = build_report(out, inp, load_doeclim_params(inp.cfg, inp.t.n))
+    pool = rcmip_rows(rep, inp).set_index("variable").loc["Carbon Pool|Ocean"]
+    flux = np.diff(pool[["2098", "2099", "2100"]].astype(float).to_numpy())
+    assert abs(flux[1] / flux[0] - 1) < 0.05            # no drop in the last year
+    try:
+        e = load_inputs(config_from_flags(["--scen=rcmip3", "--rname=esm-allGHG-hist"]))
+    except FileNotFoundError as err:
+        pytest.skip(f"inputs not available ({err})")
+    i = e.t.index("2023")                               # the input file ends at 2023
+    assert np.array_equal(e.ems[i + 1:], np.repeat(e.ems[i:i + 1], 5, axis=0))
+    h = load_inputs(config_from_flags(["--scen=rcmip3", "--rname=historical", "--load_conc=all"]))
+    i = h.t.index("2022")                               # the concentrations end at 2022
+    for c in (h.conc.D_CO2, h.conc.D_CH4, h.conc.D_N2O):
+        assert np.allclose(c[i + 1:], c[i] + (c[i] - c[i - 6]) * np.arange(1, 6) / 6,
+                           rtol=1e-14, atol=0)
+
+
 def test_default_differs_only_where_documented(corrected):
     _, ref = _run(FLAGS)
     _, cor = corrected

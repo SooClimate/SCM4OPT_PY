@@ -28,9 +28,16 @@ TRUNK_DIR = REPO_DIR                      # former name, kept for old scripts
 
 def n_steps(cfg):
     """Number of model steps (1/6 yr) of a configuration, first_year..last_year inclusive
-    (after the scenario's own horizon is applied, see resolve)."""
+    plus the tail steps (after the scenario's own horizon is applied, see resolve)."""
     cfg = resolve(cfg)
-    return (cfg.last_year - cfg.first_year) * 6 + 1
+    return (cfg.last_year - cfg.first_year) * 6 + 1 + tail_steps(cfg)
+
+
+def tail_steps(cfg):
+    """Steps run after last_year.0 (last_year.167 .. last_year.833): 5 with --scen=rcmip3 and
+    --last_year_mean (default), so that the last year's annual means and sums cover the whole
+    year; else 0. They change no earlier step."""
+    return 5 if cfg.scen == "rcmip3" and cfg.last_year_mean else 0
 
 
 def data_path(dat_dir, *parts):
@@ -249,6 +256,11 @@ class RunConfig:
     state_ref: bool = False    # --state_ref=1: RCMIP3 concentrations, effective radiative forcing
                                # and carbon pools at the start of each year, as in the SCM4OPT v4.1
                                # reference results; default: annual means (report.ANNUAL_MEAN_STATES)
+    last_year_mean: bool = True  # --scen=rcmip3: run the 5 steps after last_year.0 too (inputs
+                               # a file has no value for are held at last_year, prescribed
+                               # concentrations continue their last annual change), so that the last
+                               # year's annual means cover the whole year; --last_year_mean=0:
+                               # end at last_year.0 (the last year is then that single step)
     rcmip_csv: bool = True    # with --rout3, also write the RCMIP3 template CSV
     rcmip_compat_ems: bool = False  # --rcmip_compat_ems=1: where CO2 is prescribed, the RCMIP3
                                # rows Emissions|CO2 and Emissions|CO2|Fossil and Industry hold
@@ -366,6 +378,7 @@ def config_from_flags(flags):
                           "rcmip_compat_ems", "ems_base0", "pi_ref",
                           "minus_ems", "rdc_mix", "use_cm", "reduce_after_cm",
                           "ref_compat", "doe_heat_ref", "temp_ref", "ems_ref", "state_ref",
+                          "last_year_mean",
                           ):
                 value = value not in ("0", "")
             elif name == "cm6mdl" and value.lower() == "none":

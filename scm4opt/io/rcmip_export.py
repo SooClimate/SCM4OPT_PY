@@ -26,7 +26,7 @@ Usage:
   python3 -m scm4opt.io.rcmip_export --sce=ssp585 --run_suffix=_hector   # Hector ensemble
   python3 -m scm4opt.io.rcmip_export                 # every RCMIP3 experiment found
 Options (also with "-" instead of "_"):
-  --sce NAME        experiment (repeat or comma-separate; default: all 145, those found)
+  --sce NAME        experiment (repeat or comma-separate; default: all 148, those found)
   --csv_dir DIR     folder holding rcmip_<sce>/ (default: $mdl_dir, else as ensemble.py)
   --out_dir DIR     output folder (default: <csv_dir>/rcmip3_ens<run_suffix>)
   --out_csv FILE    output file, with a single --sce only

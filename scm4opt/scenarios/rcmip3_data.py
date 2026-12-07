@@ -103,6 +103,9 @@ LAST_YEAR_BY_RNAME = {
     "esm-VL-CF": 2500,
     "esm-allGHG-VL-CF": 2500,
     "esm-allGHG-ssp2com": 2500,
+    "ssp2com-cmip7": 2500,
+    "esm-ssp2com-cmip7": 2500,
+    "esm-allGHG-ssp2com-cmip7": 2500,
     "esm-VL-CTAP": 2500,
     "esm-allGHG-VL-CTAP": 2500,
     "esm-ML-CTAP": 2500,
@@ -237,7 +240,7 @@ RCMIP3_NO_1750 = (
 )
 
 
-# All RCMIP3 experiments of the ensemble runs, in run order (145), and the standard
+# All RCMIP3 experiments of the ensemble runs, in run order (148), and the standard
 # options each one runs with (ensemble.py adds them unless --no-standard-options):
 #   --load_conc=all   concentration-driven (CO2, CH4, N2O, halogens prescribed)
 #   --load_conc=nco2  as all, but CO2 emission-driven (esm-* experiments)
@@ -329,6 +332,9 @@ RCMIP3_ALL_SCENARIOS = (
     'hist-co2-bgc',
     'esm-pi-pulse500-bgc',
     'esm-allGHG-ssp2com',
+    'ssp2com-cmip7',
+    'esm-ssp2com-cmip7',
+    'esm-allGHG-ssp2com-cmip7',
     'scen7-H',
     'scen7-HL',
     'scen7-M',
@@ -444,6 +450,8 @@ RCMIP3_STANDARD_OPTIONS = {
     'esm-scen7-LN': '--load_conc=nco2',
     'VL-CF': '--load_conc=all',
     'esm-VL-CF': '--load_conc=nco2',
+    'ssp2com-cmip7': '--load_conc=all',
+    'esm-ssp2com-cmip7': '--load_conc=nco2',
     'esm-VL-CTAP': '--load_conc=nco2',
     'esm-ML-CTAP': '--load_conc=nco2',
     'esm-HL-CTAP': '--load_conc=nco2',
@@ -586,6 +594,9 @@ NAT_GRP_BY_RNAME = {
     "esm-allGHG-ssp585": "ssp",
     "esm-allGHG-ssp585-lowCH4": "ssp",
     "esm-allGHG-ssp2com": "ssp",          # PolMIP: CMIP6 history, SSP2-4.5 after 2300
+    "ssp2com-cmip7": "scen7",             # PolMIP, CMIP7 history (protocol v3.0.2)
+    "esm-ssp2com-cmip7": "scen7",
+    "esm-allGHG-ssp2com-cmip7": "scen7",
     "1pctCO2": "zero",
     "1pctCO2-4xext": "zero",
     "1pctCO2-bgc": "zero",

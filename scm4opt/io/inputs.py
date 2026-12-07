@@ -54,7 +54,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ..core.config import RunConfig, data_path, nat_grp_of, rcmip_sfx, resolve
+from ..core.config import RunConfig, data_path, nat_grp_of, rcmip_sfx, resolve, tail_steps
 from ..core.constants import DT
 from ..core.sets import GAS, GAS_NONF, HALO, HALO_RCMIP_AGAGE, LAND_TYPE, REGION_11
 
@@ -66,15 +66,17 @@ class TimeAxis:
     """The time set t: integer step n = 0..N-1 <-> label "1850", "1850.167", ...
 
     Use step indices, never float equality on years. `tval` is the value of t,
-    i.e. the label read as a number (1850.167, not 1850 + 1/6).
+    i.e. the label read as a number (1850.167, not 1850 + 1/6). `tail` steps follow
+    last_year.0 (config.tail_steps: last_year.167 .. last_year.833).
     """
     first_year: int
     last_year: int
+    tail: int = 0
     labels: tuple = field(init=False)
     tval: np.ndarray = field(init=False)
 
     def __post_init__(self):
-        n = (self.last_year - self.first_year) * 6 + 1
+        n = (self.last_year - self.first_year) * 6 + 1 + self.tail
         labels = tuple(f"{self.first_year + i // 6}{_STEP_SUFFIX[i % 6]}" for i in range(n))
         object.__setattr__(self, "labels", labels)
         object.__setattr__(self, "tval", np.array([float(s) for s in labels]))
@@ -86,6 +88,25 @@ class TimeAxis:
     def index(self, label):
         """Step index of a time label, e.g. index("2100") -> 1500."""
         return self.labels.index(str(label))
+
+    def hold_tail(self, arr, have):
+        """The tail steps that an input file gives no value for (time label not in `have`)
+        take the value of last_year.0; arr is on t (first axis), changed in place."""
+        i = self.n - 1 - self.tail
+        for k in range(i + 1, self.n):
+            if self.labels[k] not in have:
+                arr[k] = arr[i]
+        return arr
+
+    def extend_tail(self, arr, have):
+        """As hold_tail, but the tail steps continue the last annual change (last_year-1 to
+        last_year), as the linear interpolation between annual inputs would; used for the
+        prescribed concentrations, which change smoothly (emissions and forcing are held)."""
+        i = self.n - 1 - self.tail
+        for k in range(i + 1, self.n):
+            if self.labels[k] not in have:
+                arr[k] = arr[i] + (arr[i] - arr[i - 6]) * (k - i) / 6
+        return arr
 
 
 @dataclass
@@ -180,7 +201,14 @@ def read_csv_column(path, column, t):
     df = pd.read_csv(path, skiprows=_skip_comment(path), usecols=["year", column],
                      dtype={"year": str, column: float}, float_precision="round_trip")
     s = df.set_index(df["year"].str.strip().str.strip('"'))[column]
-    return s.reindex(list(t.labels)).fillna(0.0).to_numpy(dtype=float, copy=True)
+    return _on_t(s, t)
+
+
+def _on_t(s, t):
+    """A Series indexed by time label on t: 0 where absent, the tail steps held
+    (TimeAxis.hold_tail)."""
+    v = s.reindex(list(t.labels)).fillna(0.0).to_numpy(dtype=float, copy=True)
+    return t.hold_tail(v, set(s.dropna().index))
 
 
 def first_existing(*paths):
@@ -212,7 +240,7 @@ def read_input_series(path, t):
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(path)
-    return read_csv_series(path).reindex(list(t.labels)).fillna(0.0).to_numpy(dtype=float, copy=True)
+    return _on_t(read_csv_series(path), t)
 
 
 def _sce_column(gas, kind):
@@ -232,7 +260,8 @@ def load_emissions(cfg, t):
         path = contrib / f"{cfg.hsrc}_{cfg.psrc}" / "total" / f"{cfg.psce}_WORLD.csv"
     rec = read_input(path)
     sce_cols = tuple(dict.fromkeys(rec[rec.columns[1]]))
-    sce = pd.DataFrame(to_dense(rec, (t.labels, sce_cols)), columns=sce_cols)
+    sce = pd.DataFrame(t.hold_tail(to_dense(rec, (t.labels, sce_cols)), set(rec["t"])),
+                       columns=sce_cols)
 
     no_luc = ("rcmip3",)                # no land-use CO2 override
     if cfg.land and cfg.scen not in no_luc:  # co2l from the LUC file
@@ -334,8 +363,7 @@ def apply_carbon_monitor(cfg, t, sce):
 def _read_csv_series(path, t):
     """A delimited parameter file ("*year,value" + quoted labels) on t, 0-filled."""
     df = pd.read_csv(path, comment="*", header=None, names=["t", "value"], dtype={"t": str})
-    s = df.set_index("t")["value"]
-    return s.reindex(list(t.labels), fill_value=0.0).to_numpy(dtype=float, copy=True)
+    return _on_t(df.set_index("t")["value"], t)
 
 
 def tmargin_mask(cfg, t):
@@ -391,7 +419,8 @@ def load_land_cover(cfg, t, tmargin):
     lc = np.zeros((t.n, len(REGION_11), len(LAND_TYPE)))
     for r, reg in enumerate(REGION_11):
         path = cfg.dat_dir / "contrib" / f"LC_{cfg.lcov}_{src}" / reg / f"lc_{sce}.csv"
-        lc[:, r, :] = to_dense(read_input(path), (t.labels, LAND_TYPE))
+        rec = read_input(path)
+        lc[:, r, :] = t.hold_tail(to_dense(rec, (t.labels, LAND_TYPE)), set(rec["t"]))
     # hold the 2100 land cover beyond 2100
     if cfg.last_year > 2100:
         i2100 = t.index("2100")
@@ -424,7 +453,7 @@ def load_conc(cfg, t):
     rec = read_input(cfg.dat_dir / "RCMIP3" / f"{cfg.rname}_conc{rcmip_sfx(cfg)}.csv")
     rec[rec.columns[1]] = rec[rec.columns[1]].str.lower()   # labels are case-insensitive
     types = ("chm_d_co2", "chm_d_ch4", "chm_d_n2o") + tuple(f"chm_d_{g}" for g in HALO)
-    c = dict(zip(types, to_dense(rec, (t.labels, types)).T))
+    c = dict(zip(types, t.extend_tail(to_dense(rec, (t.labels, types)), set(rec["t"])).T))
     pc = load_chem_params(cfg)
     if cfg.load_AGAGE:
         for g, minus_h0 in AGAGE_GASES.items():
@@ -450,7 +479,7 @@ def load_fixconc(cfg, t):
     df.columns = [str(c).strip().strip('"').lower() for c in df.columns]
     df = df.set_index(df.columns[0])
     df.index = df.index.str.strip().str.strip('"')
-    return df["chm_d_co2"].astype(float).reindex(list(t.labels), fill_value=0.0).to_numpy(dtype=float, copy=True)
+    return _on_t(df["chm_d_co2"].astype(float), t)
 
 
 # contrib_rfc components, in load order
@@ -496,7 +525,7 @@ def load_inputs(cfg=None):
     cfg = resolve(cfg or RunConfig())
     if cfg.scen == "rcmip3" and (cfg.rdc_rfc or cfg.rdc_lcc):
         raise ValueError("--rdc_rfc / --rdc_lcc need tmargin, which --scen=rcmip3 does not define")
-    t = TimeAxis(cfg.first_year, cfg.last_year)
+    t = TimeAxis(cfg.first_year, cfg.last_year, tail_steps(cfg))
     tmargin = tmargin_mask(cfg, t)
     if cfg.scen == "contrib_rfc":        # no emissions are read in this mode
         eind = elnd = ems = np.zeros((t.n, len(GAS)))

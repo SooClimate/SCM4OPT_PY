@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run every RCMIP3 experiment (rcmip3_all_scenarios, 145) as an ensemble with the Python
+# Run every RCMIP3 experiment (rcmip3_all_scenarios, 148) as an ensemble with the Python
 # model, one experiment after the other, on a desktop. Each experiment is one call of
 #   python3 -m scm4opt.ensemble --rname=<experiment> ...
 # which runs the 500 ensemble members in parallel with GNU parallel and adds the

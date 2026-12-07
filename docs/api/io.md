@@ -123,11 +123,14 @@ land-cover files, and the contrib options --scmv2, --minus_roe and --minus_co2
 The time set t: integer step n = 0..N-1 <-> label "1850", "1850.167", ...
 
 Use step indices, never float equality on years. `tval` is the value of t,
-i.e. the label read as a number (1850.167, not 1850 + 1/6).
+i.e. the label read as a number (1850.167, not 1850 + 1/6). `tail` steps follow
+last_year.0 (config.tail_steps: last_year.167 .. last_year.833).
 
-Fields: `first_year`, `last_year`, `labels`, `tval`
+Fields: `first_year`, `last_year`, `tail`, `labels`, `tval`
 
 * `TimeAxis.index(self, label)`: Step index of a time label, e.g. index("2100") -> 1500.
+* `TimeAxis.hold_tail(self, arr, have)`: The tail steps that an input file gives no value for (time label not in `have`)
+* `TimeAxis.extend_tail(self, arr, have)`: As hold_tail, but the tail steps continue the last annual change (last_year-1 to
 
 ### class `ScenarioInputs`
 
@@ -272,7 +275,7 @@ Usage:
   python3 -m scm4opt.io.rcmip_export --sce=ssp585 --run_suffix=_hector   # Hector ensemble
   python3 -m scm4opt.io.rcmip_export                 # every RCMIP3 experiment found
 Options (also with "-" instead of "_"):
-  --sce NAME        experiment (repeat or comma-separate; default: all 145, those found)
+  --sce NAME        experiment (repeat or comma-separate; default: all 148, those found)
   --csv_dir DIR     folder holding rcmip_<sce>/ (default: $mdl_dir, else as ensemble.py)
   --out_dir DIR     output folder (default: <csv_dir>/rcmip3_ens<run_suffix>)
   --out_csv FILE    output file, with a single --sce only
