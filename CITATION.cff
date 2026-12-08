@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below, together with the SCM4OPT papers listed under references."
 title: "SCM4OPT_PY: Simple Climate Model for OPTimization (Python implementation)"
-version: "4.1.0.dev0"
+version: "4.3.1"
 license: GPL-3.0-or-later
 type: software
 authors:
@@ -39,7 +39,7 @@ preferred-citation:
   doi: 10.1016/j.oneear.2022.10.009
 references:
   - type: article
-    title: "Reductions in atmospheric levels of non-CO2 greenhouse gases explain about a quarter of the 1998-2012 warming slowdown"
+    title: "Reductions in atmospheric levels of non-CO₂ greenhouse gases explain about a quarter of the 1998–2012 warming slowdown"
     authors:
       - family-names: Su
         given-names: Xuanming
@@ -63,6 +63,34 @@ references:
     volume: 5
     year: 2024
     doi: 10.1038/s43247-024-01723-x
+  - type: article
+    title: "Emission pathways to achieve 2.0°C and 1.5°C climate targets"
+    authors:
+      - family-names: Su
+        given-names: Xuanming
+      - family-names: Takahashi
+        given-names: Kiyoshi
+      - family-names: Fujimori
+        given-names: Shinichiro
+      - family-names: Hasegawa
+        given-names: Tomoko
+      - family-names: Tanaka
+        given-names: Katsumasa
+      - family-names: Kato
+        given-names: Etsushi
+      - family-names: Shiogama
+        given-names: Hideo
+      - family-names: Masui
+        given-names: Toshihiko
+      - family-names: Emori
+        given-names: Seita
+    journal: "Earth's Future"
+    volume: 5
+    issue: 6
+    start: 592
+    end: 604
+    year: 2017
+    doi: 10.1002/2016EF000492
   - type: article
     title: "A simple object-oriented and open-source model for scientific and policy analyses of the global climate system - Hector v1.0"
     authors:

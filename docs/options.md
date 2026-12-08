@@ -32,23 +32,58 @@ All options are given as `--name=value` flags (booleans `=1` / `=0`, `--cm6mdl=N
 | `--rdc_lcc` | str \| None | `None` | --rdc_lcc=WORLD\|<region>: hold 1850 land cover over tmargin |
 | `--zero_nature` | bool | `False` | --zero_nature: no volcanic, solar or dust forcing |
 | `--clim_sensi` | float \| None | `None` | --clim_sensi: overrides DOECLIM's doe_t2co (ECS) |
-| `--use_ssp534` | bool | `False` | --use_ssp534: DOECLIM parameters from doe_gcm_est_ssp534.csv |
+| `--doe_est` | str | `doe_gcm_est` | --doe_est=<name>: DOECLIM table dat/CMIP6/<name>.csv (e.g. a kappa-grid table) |
+| `--doe_eff` | float \| None | `None` | --doe_eff: efficacy of ocean heat uptake in DOECLIM (overrides the table) |
+| `--doe_rlam` | float \| None | `None` | --doe_rlam: DOECLIM land/sea-surface sensitivity ratio (overrides the table) |
+| `--use_ssp534` | bool | `False` | --use_ssp534: no effect on DOECLIM since doe_gcm_est.csv |
 | `--co2_only` | bool | `False` | --co2_only: DOECLIM driven by rfc_CO2 instead of erf_tot |
 | `--load_conc` | str \| None | `None` | --load_conc=all\|nco2: prescribed concentrations; "all" includes CO2, "nco2" keeps CO2 emission-driven |
 | `--load_AGAGE` | bool | `False` | --load_AGAGE: overwrite prescribed halogens with AGAGE data |
 | `--load_NOAA` | bool | `False` | --load_NOAA: overwrite prescribed CO2/CH4/N2O/SF6 with NOAA data |
 | `--fix_conc` | bool | `False` | --fix_conc (contrib): CO2 concentration prescribed from dat/contrib/<hsrc>_<psrc>/conc/<psce>_WORLD.csv |
+| `--co2_conc_initial` | float \| None | `None` | --co2_conc_initial=<ppm> (former --co2_conc_1850): CO2 of the atmospheric pool at the first step (default 284, or 278.00745 with --first_year=1750); e.g. the prescribed first-year value, to rerun compatible emissions (scm_eind_co2_compat) exactly |
+| `--co2_compat_from` | str \| None | `None` | --co2_compat_from=<rname> (--scen=rcmip3, CO2 emission- driven): the CO2 fossil emissions are replaced by the compatible emissions of the same member's concentration-driven run of <rname> (e.g. esm-hist-ext from hist-ext) |
+| `--co2_pulse` | float \| None | `None` | --co2_pulse=<GtC>: CO2 pulse added to the fossil emissions in --co2_pulse_year, spread over the steps as an interpolated annual value (as the esm-pi-CO2pulse input); negative for a removal |
+| `--co2_pulse_year` | int | `2027` | --co2_pulse_year: year of --co2_pulse |
+| `--co2_branch_cum` | float \| None | `None` | --co2_branch_cum=<PgC> (with --co2_compat_from): the compatible emissions are used until their cumulative sum reaches this amount (the step reaching it is cut to the exact amount), then 0 (esm-1pct-brch-*PgC from 1pctCO2); the run of --co2_compat_from may then be shorter than this one |
+| `--co2_log` | bool \| None | `None` | --co2_log=1\|0: CO2 forcing in the logarithmic form 5.35*log(1 + D_CO2/CO2_init) with --ch4rfc=etminan (1), or Etminan (0). Default: by --rname (LOG_CO2_RNAMES); Myhre is always logarithmic |
+| `--pi_ref` | bool \| None | `None` | --pi_ref=1\|0: idealised pre-industrial reference: the CO2, CH4, N2O, stratospheric H2O and the CH4/N2O parts of the O3 forcing relative to their first-step values, and the land regrowth relative to its pre-industrial value (so the land starts in steady state). Default: on for the RCMIP3 experiments without a historical period (rcmip3_data.RCMIP3_NO_1750), off otherwise |
+| `--ems_base0` | bool | `False` | --ems_base0=1: emission baseline of the aerosols and halogens 0 (the pre-industrial value of the idealised inputs) instead of the first-step emissions, for inputs whose first step is not pre-industrial (esm-allGHG-flat10nc-zec and the flat0*-zec runs) |
+| `--carbon_dtemp` | float \| None | `None` | --carbon_dtemp=<K>: step change of the temperatures the carbon cycle reads (land scm_deltem, Hector ocean scm_tatm) from --carbon_dtemp_year on; OSCAR ocean scm_D_sst gets alpha times the step, alpha = sst / tatm of the member in the year before (delta SST = alpha * delta GSAT); DOECLIM is unchanged, the reported scm_tatm / scm_sst include the step (hist-ext-climstep-carbon: 0.1) |
+| `--carbon_dtemp_year` | int | `2027` | --carbon_dtemp_year: first year of --carbon_dtemp |
+| `--co2_rf_pi` | bool | `False` | --co2_rf_pi=1 (C4MIP bgc): the CO2 forcing sees the pre-industrial CO2 (co2_pi), the carbon cycle the actual CO2 |
+| `--co2_carbon_pi` | bool | `False` | --co2_carbon_pi=1 (C4MIP rad): land and ocean see the pre-industrial CO2 (co2_pi), the forcing the actual CO2 |
+| `--co2_pi` | float \| None | `None` | --co2_pi=<ppm>: pre-industrial CO2 of --co2_rf_pi / --co2_carbon_pi; default: the piControl input CO2 with CO2 prescribed (--load_conc=all), else co2_0 (esm-piControl) |
+| `--ramp_warming` | float \| None | `None` | --ramp_warming=<K per century> (TIPMIP esm-up2p0 family, CO2 emission-driven): constant CO2 fossil emissions from 1850 of 10 * ramp_warming / TCRE PgC/yr (2: 20/TCRE), TCRE in K/EgC from the member's esm-flat10 (warming of years 1940-1960 over 1850) |
+| `--ramp_rate` | float \| None | `None` | --ramp_rate=<PgC/yr>: the rate of --ramp_warming, given |
+| `--ramp_gwl` | float \| None | `None` | --ramp_gwl=<K>: emissions 0 from the year after the 31-year centred mean of GSAT, relative to the member's pre-industrial mean (1850-1880 of the run without CO2 emissions), reaches ramp_gwl |
+| `--ramp_down_after` | int \| None | `None` | --ramp_down_after=<years>: after that many years at 0, emissions of minus the rate until the 31-year mean falls below --ramp_down_gwl, 0 from the year after |
+| `--ramp_down_gwl` | float | `0.0` | --ramp_down_gwl=<K>: end of the ramp-down (0: pre-industrial) |
+| `--lnd_fb_1850` | str \| None | `None` | --first_year=1750: fert (default) starts the CO2 fertilisation in 1850, relative to the simulated 1850 CO2; both also starts the land temperature feedbacks in 1850; none applies them from 1750 |
+| `--norgrwth_pre1850` | str \| None | `None` | --first_year=1750: non-regrowing fraction of the land-use emissions before 1850 (default 1: no regrowth legacy of the 1750-1849 land use, as in the 1850 start); none = the model's fraction for all years |
 | `--fol` | str \| None | `None` | --fol: forcing-data folder for --scen=contrib_rfc |
 | `--case` | str \| None | `None` | --case: ensemble member of the contrib_rfc forcing data |
 | `--minus_rfc` | str \| None | `None` | --minus_rfc=rfc_X: scale component X by (1-fraction) over tmargin |
 | `--fraction` | float \| None | `None` | --fraction: cnb_fraction (default 0.001) |
+| `--minus_ems` | bool | `False` | --minus_ems (contrib): reduce the --rdc_ems emissions over tmargin |
+| `--rdc_ems` | str \| None | `None` | --rdc_ems=<column>: co2i, co2l, co2n (taken from co2i), ch4, bc, ..., or a halogen; a column absent from the inputs stays 0 |
+| `--rdc_mix` | bool | `False` | --rdc_mix: reduce <rdc_ems>i by fraction * (<rdc_ems>i + <rdc_ems>l) |
+| `--use_cm` | bool | `False` | --use_cm (contrib): Carbon Monitor CO2 (co2i) 2019-2025, the other emissions after 2022.833 held at their 2018-2022.833 mean to 2025 |
+| `--reduce_after_cm` | bool | `False` | --reduce_after_cm: --minus_ems reduces the emissions after --use_cm (reference: before, so the Carbon Monitor values replace the reduced co2i of 2019-2025 and the reduction enters the means); also set by --ref_compat=0 |
 | `--rout3` | str \| None | `None` | --rout3=<dir>: output folder of the report (report.py) |
+| `--cout5` | str \| None | `None` | --cout5=<dir>: contribution report (report.py, write_cout5_csv) |
 | `--ctag` | str | `all` | --ctag: tag in the report file name <rname>_<case>_<ctag> |
 | `--climate_model` | str \| None | `None` | --climate_model: climate_model of the RCMIP3 rows (default version.RCMIP_CLIMATE_MODEL) |
 | `--ref_compat` | bool | `True` | --ref_compat=0: corrected behaviour instead of the deliberate quirks kept for the SCM4OPT v4.1 reference results (README: Reference compatibility) |
+| `--doe_heat_ref` | bool | `False` | --doe_heat_ref=1 (with --ref_compat=1): ocean heat diagnostics and their RCMIP3 export as in the SCM4OPT v4.1 reference results; default: the corrected ones (README: Reference compatibility) |
+| `--temp_ref` | bool | `False` | --temp_ref=1: RCMIP3 Surface Air/Ocean Temperature Change at the start of each year, as in the SCM4OPT v4.1 reference results; default: annual means |
+| `--ems_ref` | bool | `False` | --ems_ref=1: RCMIP3 Emissions rows as yearly means over the steps, as in the SCM4OPT v4.1 reference results; default: the annual input values (report.INPUT_EMISSIONS) |
+| `--state_ref` | bool | `False` | --state_ref=1: RCMIP3 concentrations, effective radiative forcing and carbon pools at the start of each year, as in the SCM4OPT v4.1 reference results; default: annual means (report.ANNUAL_MEAN_STATES) |
+| `--last_year_mean` | bool | `True` | --scen=rcmip3: run the 5 steps after last_year.0 too (inputs a file has no value for are held at last_year, prescribed concentrations continue their last annual change), so that the last year's annual means cover the whole year; --last_year_mean=0: end at last_year.0 (the last year is then that single step) |
 | `--rcmip_csv` | bool | `True` | with --rout3, also write the RCMIP3 template CSV |
+| `--rcmip_compat_ems` | bool | `False` | --rcmip_compat_ems=1: where CO2 is prescribed, the RCMIP3 rows Emissions\|CO2 and Emissions\|CO2\|Fossil and Industry hold the compatible emissions (scm_ems_co2_compat, scm_eind_co2_compat) instead of the scenario's input emissions |
 | `--report_csv` | bool | `True` | with --rout3, write the per-step report CSV (~27 MB per run) |
-| `--first_year` | int | `1850` |  |
+| `--first_year` | int | `1850` | --first_year=1750 (--scen=rcmip3): extended run from 1750 with the "_1750" inputs (anomalies from 1750) and 1750 reference values |
 | `--last_year` | int | `2100` | end of the --scen=contrib horizon |
 | `--dat_dir` | Path | `$SCM4OPT_DATA, else scm4opt/data` |  |
 

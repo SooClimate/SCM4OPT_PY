@@ -29,6 +29,8 @@ Usage (from the directory that contains scm4opt/):
 with --flag=value options: the fields of config.RunConfig and its option classes
 (e.g. --psce=SSP1_19 --cm6mdl=MIROC6; full list in docs/options.md of the repository).
 --rout3 writes the model report (report.py) as <dir>/<rname>_<case>_<ctag>.csv
+--cout5=<dir> writes the contribution report as
+<dir>/<rgn>/COMB_<psrc>_<psce>_<ems>_<csec>_<case>_<ctag>.csv (report.write_cout5_csv)
 and the RCMIP3 submission rows as SCM4OPTv40_rcmip_phase3_<scenario>_<case>.csv
 
 Scenario drivers:
@@ -46,6 +48,9 @@ Examples:
   python3 -m scm4opt --scen=contrib --psce=SSP1_19 --cm6mdl=MIROC6 --rout3=out/
   # --fix_conc=1 needs data/contrib/<hsrc>_<psrc>/conc/<psce>_WORLD.csv
   python3 -m scm4opt --scen=contrib --psce=SSP1_19 --fix_conc=1
+  # contribution of 0.1 % of the 2020 BC emissions (industrial + land use), Carbon Monitor CO2
+  python3 -m scm4opt --scen=contrib --use_cm=1 --minus_ems=1 --rdc_ems=bc \
+      --rdc_mix=1 --tyear=2020 --ems=bc --ctag=minus_ems --cout5=out/
 
   # contrib_rfc (forcing data in <fol>/rfc_<X>/..._all.csv, one ensemble member)
   python3 -m scm4opt --scen=contrib_rfc --fol=<folder> --case=000000
@@ -76,6 +81,63 @@ Not supported: --use_ncycle (the N-cycle module is not implemented), --scen=ssp1
 
 All module parameters for one configuration.
 
+### `co2_pulse_shape(t, year)`
+
+Weights per step of a 1 GtC pulse in `year`: an annual value interpolated linearly
+to the steps (a triangle over the 11 steps around year.0, as the esm-pi-CO2pulse input),
+divided by the 6 steps per year, so that the weights sum to 1.
+
+### `apply_co2_emissions(inp)`
+
+--co2_compat_from and --co2_pulse: the CO2 fossil emissions of an emission-driven
+run. With --co2_compat_from=<rname> the same member is first run concentration-driven
+for <rname> (--load_conc=all) and its compatible emissions (scm_eind_co2_compat) replace
+the input; the atmospheric pool then starts at that run's first-step CO2, so the
+emission-driven run reproduces its concentrations. With --co2_branch_cum=<PgC> they are
+used until their cumulative sum (with land use) reaches that amount, the step reaching it
+cut to the exact amount, and 0 after (the run of <rname> may be shorter, e.g. 1pctCO2 to
+2100 for esm-1pct-brch-*PgC to 2500). --co2_pulse adds the pulse.
+Returns the inputs unchanged when neither option is set.
+
+### `annual_mean(t, x)`
+
+Years and annual means of a step series (steps y.0 .. y.833 make year y).
+
+### `gwl_year(years, tas, level, first, above=True)`
+
+First year >= first whose 31-year centred mean of tas is >= level (above) or
+< level; None if there is none (a full window is needed).
+
+### `apply_co2_ramp(inp)`
+
+--ramp_warming / --ramp_rate (TIPMIP esm-up2p0 family): the CO2 fossil emissions of
+a ramp-up at a constant rate from 1850, optionally stopped at a warming level
+(--ramp_gwl) and followed by a ramp-down (--ramp_down_after, --ramp_down_gwl).
+The model is causal, so the branch years are found by full reruns of the same member:
+the run without CO2 emissions (pre-industrial reference: the mean of 1850-1880), the
+ramp-up (year Y of --ramp_gwl), the ramp-down from Y + 1 + ramp_down_after (year Z of
+--ramp_down_gwl). Emissions are 0 after Y, and after Z. Each search pass runs the
+ramp only up to a cut c (0 after it), extended in steps of RAMP_CHUNK years until the
+year is found at or before c - 15: the 31-year mean there is that of the open-ended
+ramp, which would leave the model's bounds in the hottest members (ramp-up beyond
+10 K) and in all members (ramp-down far below pre-industrial CO2). The first cut of the
+ramp-up is the nominal year of --ramp_gwl at 2 K per century.
+Returns the inputs unchanged when neither option is set.
+
+### `ramp_years(inp)`
+
+Summary of a --ramp_warming pathway: rate, last ramp-up year, ramp-down years.
+
+### `apply_co2_pi(inp)`
+
+--co2_rf_pi / --co2_carbon_pi without --co2_pi: with CO2 prescribed, co2_pi is the CO2
+of the piControl input (the concentration the experiments start from); emission-driven,
+run() uses co2_0. Returns the inputs unchanged otherwise.
+
+### `pi_control_co2(cfg)`
+
+The CO2 of the piControl input [ppm] (first step), with the options of cfg.
+
 ### `run(cfg=None, inp=None)`
 
 Run the coupled model. Returns {variable name: array over t}.
@@ -88,13 +150,21 @@ Per-gas, per-box and per-region variables have extra trailing dimensions
 --scen=contrib_rfc: prescribed forcing components -> ERF -> DOECLIM only;
 no carbon cycle or chemistry.
 
+### `run_erf(cfg, ftot, doe_params=None)`
+
+DOECLIM alone, driven by a prescribed total ERF (W/m2, one value per step) from
+equilibrium (zero anomalies at the first step); no carbon cycle, chemistry or other
+forcing, and no efficacy applied to the ERF. Used by api.run_erf_driven.
+doe_params : DoeclimParams for len(ftot) steps (default: loaded from cfg)
+Returns the DOECLIM outputs (doe_*) and scm_ftot, scm_tatm, scm_sst, erf_tot.
+
 ### `write_report(out, inp)`
 
 --rout3: the model report as CSV (+ the RCMIP3 template CSV).
 
 ### `main(argv)`
 
-Constants: `CO2_CONC_1850`, `GWP_SUMS`, `PPM2GTC`
+Constants: `GWP_SUMS`, `PPM2GTC`, `RAMP_CHUNK`, `RAMP_START`, `RAMP_TCRE_FROM`, `RAMP_UP_CUT`
 
 
 ## `scm4opt.scenarios.rcmip3_data`
@@ -109,5 +179,5 @@ per-experiment forcing options (NAT_GRP_BY_RNAME, LOG_CO2_RNAMES).
 Unlisted --rname values use DEFAULT_LAST_YEAR.
 ```
 
-Constants: `AGAGE_GASES`, `DEFAULT_LAST_YEAR`, `LAST_YEAR_BY_RNAME`, `LOG_CO2_RNAMES`, `NAT_GRP_BY_RNAME`, `NOAA_SERIES`, `RCMIP3_ALL_SCENARIOS`, `RCMIP3_STANDARD_OPTIONS`
+Constants: `AGAGE_GASES`, `DEFAULT_LAST_YEAR`, `LAST_YEAR_BY_RNAME`, `LOG_CO2_RNAMES`, `NAT_GRP_BY_RNAME`, `NOAA_SERIES`, `RCMIP3_ALL_SCENARIOS`, `RCMIP3_NO_1750`, `RCMIP3_STANDARD_OPTIONS`
 

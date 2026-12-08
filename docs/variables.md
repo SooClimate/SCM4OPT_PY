@@ -5,7 +5,7 @@
 From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `state` (a level at a time point), `per_step` (amount per 1/6-year step), `per_year`, `none` (constant). Report symbols are built by `io.report` from the outputs.
 
 
-## Outputs of a run (272)
+## Outputs of a run (274)
 
 
 ### chemistry (34)
@@ -47,13 +47,15 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `chm_D_XSNK_HALO` | t,halo(48) | kt/yr | per_year | Other-sink (ocean, soil) anomaly of each halogenated gas (mass of the gas, negative = removal), annual rate |
 | `chm_emeth` | t | GtC/step | per_step | CO2 (as C) from oxidation of fossil CH4, per step; added to CO2 emissions |
 
-### coupling (32)
+### coupling (34)
 
 | name | dims | unit | time basis | description |
 |---|---|---|---|---|
 | `scm_atmo_pool` | t | GtC | state | Atmospheric carbon pool |
 | `scm_atmoCO2` | t | ppm | state | Atmospheric CO2 concentration (pool / 2.123 GtC per ppm, or prescribed) |
 | `scm_atmoLndFlux` | t | GtC/step | per_step | Net atmosphere-to-land carbon flux (positive = uptake), per step |
+| `scm_eind_co2_compat` | t | GtC/step | per_step | Compatible fossil and industrial CO2 emissions when CO2 is prescribed (--load_conc=all or --fix_conc): the atmospheric carbon balance solved for the emissions (atmosphere.compatible_emissions), per step |
+| `scm_ems_co2_compat` | t | GtC/step | per_step | Compatible total CO2 emissions when CO2 is prescribed: scm_eind_co2_compat plus the land-use CO2 emissions, per step |
 | `scm_atmoSeaFlux` | t | GtC/step | per_step | Net atmosphere-to-ocean carbon flux (positive = uptake), per step |
 | `scm_cca` | t | GtC | state | Cumulative total CO2 emissions since 1850, up to the previous step |
 | `scm_D_AERh` | t | Tg | state | Hydrophilic (solubility-weighted) aerosol burden anomaly from preindustrial |
@@ -97,11 +99,11 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `doe_DTEAUX1` | t | K | state | Land-row term A*T(n-1) of the temperature system |
 | `doe_DTEAUX2` | t | K | state | Sea-row term A*T(n-1) of the temperature system |
 | `doe_heat_interior` | t | 1e22 J | state | Interior (sub-mixed-layer) ocean heat content anomaly from 1850 (accumulated with frac_ocean_deep applied twice) |
-| `doe_heat_mixed` | t | 6e22 J | state | Mixed-layer heat content anomaly from 1850; value is the true anomaly in 1e22 J times dt (1/6), i.e. 6x too small. Corrected with --ref_compat=0. |
-| `doe_heatcontent` | t | 1e22 J | state | Ocean heat content anomaly from 1850, the step sum of doe_heatflux (nominally 1e22 J; known defect: the interior part is summed without dt, i.e. 6x too large, the mixed part is correct). Corrected with --ref_compat=0: heat_mixed + heat_interior. |
-| `doe_heatflux` | t | 1e22 J/yr | per_year | Total ocean heat uptake rate (mixed layer + frac_ocean_deep * interior); interior part in 1e22 J/yr, mixed part counted as 1e22 J per step (6x too small as a rate). With --ref_compat=0 the mixed-layer part is a rate (W/m2) and the RCMIP3 export uses x10 and the annual mean. |
+| `doe_heat_mixed` | t | 1e22 J | state | Mixed-layer heat content anomaly from 1850 (with --doe_heat_ref=1: the true anomaly times dt (1/6), i.e. 6x too small, as in the reference results). |
+| `doe_heatcontent` | t | 1e22 J | state | Ocean heat content anomaly from 1850, doe_heat_mixed + doe_heat_interior (the step sum of doe_heatflux * dt). With --doe_heat_ref=1 as in the reference results: the step sum of doe_heatflux without dt (interior part 6x too large). |
+| `doe_heatflux` | t | 1e22 J/yr | per_year | Total ocean heat uptake rate (mixed layer + frac_ocean_deep * interior); exported to RCMIP3 x10 (ZJ/yr) as the annual mean. With --doe_heat_ref=1 as in the reference results: the mixed part counted as 1e22 J per step (6x too small as a rate), exported x1 and summed per year. |
 | `doe_heatflux_interior` | t | W/m2 | state | Heat flux into the interior ocean per m2 of ocean area (incl. frac_ocean_deep) |
-| `doe_heatflux_mixed` | t | W yr/m2/step | per_step | Heat taken up by the mixed layer during the step, heatcap_mixed * (SST(n) - SST(n-1)); equals dt times the flux in W/m2. With --ref_compat=0 divided by dt (W/m2). |
+| `doe_heatflux_mixed` | t | W/m2 | state | Heat flux into the mixed layer per m2 of ocean area, heatcap_mixed * (SST(n) - SST(n-1)) / dt. With --doe_heat_ref=1 as in the reference results: not divided by dt (the heat of the step in W yr/m2). |
 | `doe_QC1` | t | K | state | Land-row Hammer-Hollingsworth forcing correction term |
 | `doe_QC2` | t | K | state | Sea-row Hammer-Hollingsworth forcing correction term |
 | `doe_QL` | t | W/m2 | state | Radiative forcing over land (equal to the global forcing) |
@@ -315,7 +317,7 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `ocn_surface_cpool` | t | GtC | state | Surface-ocean carbon pool (900 GtC pre-industrial plus accumulated uptake) |
 | `ocn_total_cpool` | t | GtC | state | Total ocean carbon pool (surface plus 37100 GtC intermediate/deep) |
 
-## Report symbols (238)
+## Report symbols (239)
 
 
 ### chemistry (48)
@@ -371,11 +373,12 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `chm_D_HALO_sf6` | t | ppt | state | sf6 concentration anomaly relative to its pre-industrial value (halo_0) |
 | `chm_D_HALO_so2f2` | t | ppt | state | so2f2 concentration anomaly relative to its pre-industrial value (halo_0) |
 
-### doeclim (1)
+### doeclim (2)
 
 | name | dims | unit | time basis | description |
 |---|---|---|---|---|
 | `doe_t2co_t` | t | K | state | Equilibrium climate sensitivity repeated over time (report series) |
+| `doe_heatflux_tot` | t | 1e22 J/yr | per_year | Total heat uptake rate of the Earth system (RCMIP3 Heat Uptake): doe_heatflux plus the land part, heatcap_land * (doe_temp_landair(n) - doe_temp_landair(n-1)) / dt over the land area; exported to RCMIP3 x10 (ZJ/yr) as the annual mean. Not exported with --doe_heat_ref=1. |
 
 ### forcing (100)
 
@@ -575,7 +578,7 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 
 | name | dims | unit | time basis | description |
 |---|---|---|---|---|
-| `ocn_heat` | t | 1e22 J | state | Ocean heat content anomaly reported as doe_heat_mixed + frac_ocean_deep * doe_heat_interior (mixed part 6x too small; extra frac_ocean_deep factor). Corrected with --ref_compat=0: heat_mixed + heat_interior. |
+| `ocn_heat` | t | 1e22 J | state | Ocean heat content anomaly reported as doe_heat_mixed + doe_heat_interior. With --doe_heat_ref=1 as in the reference results: doe_heat_mixed + frac_ocean_deep * doe_heat_interior (mixed part 6x too small; extra frac_ocean_deep factor). |
 
 ### report (9)
 
@@ -591,7 +594,7 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `eco2l_accum_2017` | t | Mt CO2 | state | Cumulative land-use CO2 emissions from 2017 on (0 before 2017), as CO2 mass |
 | `inst_TCRE` | t | K/Mt CO2 | state | Instantaneous TCRE: surface air temperature anomaly divided by cumulative total CO2 emissions since 1850 (0 where cumulative emissions are 0) |
 
-## Parameters (287)
+## Parameters (290)
 
 
 ### chemistry (108)
@@ -707,7 +710,7 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `eesc_0` |  | ppt | none | Pre-industrial EESC from pre-industrial halogen concentrations |
 | `dt` |  | yr | none | Model time step (1/6 yr) |
 
-### doeclim (49)
+### doeclim (50)
 
 | name | dims | unit | time basis | description |
 |---|---|---|---|---|
@@ -727,6 +730,7 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `frac_ocean_deep` |  | 1 | none | Fraction of ocean area deeper than 60 m (diffusive interior) |
 | `climate_sensitivity` |  | K | none | Equilibrium climate sensitivity to CO2 doubling |
 | `diffusivity` |  | cm2/s | none | Vertical ocean heat diffusivity |
+| `ocean_efficacy` |  | 1 | none | Efficacy of ocean heat uptake: the SST equation feels efficacy times the heat flux into the interior ocean (1: original DOECLIM) |
 | `tas_0` |  | K | none | Initial global surface air temperature anomaly (read from CSV, not used by the equations) |
 | `sst_0` |  | K | none | Initial sea-surface temperature anomaly (read from CSV, not used by the equations) |
 | `nsteps` |  | 1 | none | Number of model time steps (length of the diffusion kernel) |
@@ -813,7 +817,7 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `efficacy` | efficacy(21) | 1 | none | Forcing efficacies (ERF/RF ratios) by forcing agent (CO2, CH4, N2O, ozone, aerosols, cloud albedo, solar, halogens, contrails, ...) |
 | `dt` |  | yr | none | Model time step length (1/6 yr) |
 
-### land (35)
+### land (37)
 
 | name | dims | unit | time basis | description |
 |---|---|---|---|---|
@@ -850,8 +854,10 @@ From the variable registry `scm4opt/data/registry/registry.csv`. Time basis: `st
 | `decay_0_h` |  | GtC/step | per_step | Initial (1850) detritus decay flux, derived from the steady-state pool balance |
 | `decay_0_s` |  | GtC/step | per_step | Initial (1850) soil decay flux, derived from the steady-state pool balance |
 | `fert_sigmoid_only` |  | 1 | none | Switch (boolean): use the sigmoidal fertilisation form only (abrupt-0p5xCO2 runs) |
-| `co2_ref` |  | ppm | none | Reference (1850) CO2 concentration of the fertilisation functions (284 ppm) |
+| `co2_ref` |  | ppm | none | Reference CO2 concentration of the fertilisation functions: the initial CO2 (284 ppm; 278.00745 ppm with --first_year=1750) |
 | `co2_npp_zero` |  | ppm | none | CO2 concentration at which NPP is zero in the sigmoidal fertilisation form (31 ppm) |
+| `fb_1850` |  | 1 | none | --first_year=1750: start of the land feedbacks (none, fert = CO2 fertilisation from 1850 relative to the simulated 1850 CO2, both = also the temperature feedbacks from 1850) |
+| `no_regrowth_frac_pre1850` |  | 1 | none | --first_year=1750: non-regrowing fraction of the land-use emissions before 1850 (default 1; empty = no_regrowth_frac) |
 
 ### ocean_hector (31)
 
