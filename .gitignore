@@ -18,10 +18,14 @@ scm4opt/data/RCMIP3/**
 !scm4opt/data/RCMIP3/esm-hist_1750.csv
 !scm4opt/data/RCMIP3/esm-hist_conc.csv
 !scm4opt/data/RCMIP3/esm-hist_conc_1750.csv
+!scm4opt/data/RCMIP3/esm-piControl.csv
+!scm4opt/data/RCMIP3/esm-piControl_conc.csv
 !scm4opt/data/RCMIP3/historical.csv
 !scm4opt/data/RCMIP3/historical_1750.csv
 !scm4opt/data/RCMIP3/historical_conc.csv
 !scm4opt/data/RCMIP3/historical_conc_1750.csv
+!scm4opt/data/RCMIP3/piControl.csv
+!scm4opt/data/RCMIP3/piControl_conc.csv
 !scm4opt/data/RCMIP3/ssp126.csv
 !scm4opt/data/RCMIP3/ssp585.csv
 !scm4opt/data/RCMIP3/ssp585_conc.csv

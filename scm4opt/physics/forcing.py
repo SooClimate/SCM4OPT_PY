@@ -202,13 +202,14 @@ def load_forcing_params(cfg=None, efficacy=None, baselines=None):
     baselines: CO2/CH4/N2O baseline overrides)."""
     cfg = cfg or RunConfig()
     return _forcing_params(cfg.forcing, cfg.ch4rfc, cfg.rname, nat_grp_of(cfg), efficacy,
-                           baselines or _baselines(cfg.ch4rfc, cfg.first_year))
+                           baselines or _baselines(cfg.ch4rfc, cfg.first_year), cfg.co2_log)
 
 
 def _forcing_params(opts=None, ch4rfc="etminan", rname=None, nat_grp="default",
-                        efficacy=None, baselines=None):
+                        efficacy=None, baselines=None, co2_log=None):
     """Forcing parameters for one set of model choices.
 
+    co2_log   : --co2_log (None: logarithmic for Myhre and the --rname of LOG_CO2_RNAMES).
     efficacy  : optional {name: value} overriding RF_EFFICACY (e.g. calibrated values).
     baselines : optional CO2_init/CH4_0/... dict replacing chemistry's BASELINES[ch4rfc]
     """
@@ -228,7 +229,7 @@ def _forcing_params(opts=None, ch4rfc="etminan", rname=None, nat_grp="default",
     eff.update(efficacy or {})
     return ForcingParams(
         ch4rfc=ch4rfc,
-        co2_log=(ch4rfc != "etminan") or (rname in LOG_CO2_RNAMES),
+        co2_log=(ch4rfc != "etminan") or (rname in LOG_CO2_RNAMES if co2_log is None else co2_log),
         lcc_zero=(nat_grp == "zero"),
         co2_init=b["co2_init"], co2_0=b["co2_0"], ch4_init=b["ch4_init"], ch4_0=b["ch4_0"],
         n2o_init=b["n2o_init"], n2o_0=b["n2o_0"],

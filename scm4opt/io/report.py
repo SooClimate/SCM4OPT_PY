@@ -57,6 +57,15 @@ _SUBSETS = {"rfc_HFC": HALO_HFC, "rfc_PFC": HALO_PFC, "rfc_ODS": HALO_ODS}
 _NONF = ("co2", "ch4", "n2o", "so2", "co", "voc", "nox", "bc", "oc", "nh3")
 
 
+def total_heat_uptake(out, doe_params):
+    """Total heat uptake (RCMIP3 Heat Uptake), 1e22 J/yr: ocean plus land, heatcap_land *
+    dT_land/dt over the land area (DOECLIM's atmosphere has no heat capacity)."""
+    fl = doe_params.frac_land
+    return out["doe_heatflux"] + (
+        doe_params.heatcap_land * np.diff(out["doe_temp_landair"], prepend=0.0) / DT
+        * doe_params.power_to_heat * fl / (1.0 - fl))
+
+
 def build_report(out, inp, doe_params):
     """The report symbols from a coupled run.
 
@@ -85,12 +94,7 @@ def build_report(out, inp, doe_params):
     # reference behaviour (--doe_heat_ref=1): the interior heat gets frac_ocean_deep once more
     r["ocn_heat"] = out["doe_heat_mixed"] + (doe_params.frac_ocean_deep if doe_params.heat_ref
                                              else 1.0) * out["doe_heat_interior"]
-    # total heat uptake (RCMIP3 Heat Uptake), 1e22 J/yr: ocean plus land, heatcap_land *
-    # dT_land/dt over the land area (DOECLIM's atmosphere has no heat capacity)
-    fl = doe_params.frac_land
-    r["doe_heatflux_tot"] = out["doe_heatflux"] + (
-        doe_params.heatcap_land * np.diff(out["doe_temp_landair"], prepend=0.0) / DT
-        * doe_params.power_to_heat * fl / (1.0 - fl))
+    r["doe_heatflux_tot"] = total_heat_uptake(out, doe_params)
     # per-gas series
     for j, g in enumerate(HALO):
         r[f"chm_D_HALO_{g}"] = out["chm_D_HALO"][:, j]
@@ -321,6 +325,20 @@ def _annual(series, t, aggregate, stored_only=False):
     return s.reindex(full).fillna(0.0)
 
 
+def mapped_annual(rep, t, mp, r_compat):
+    """Yearly values of one output_mapping row (mp) from the report rep, in its RCMIP unit,
+    or None when the run has no such series (or, with r_compat, a report parameter that is
+    zero everywhere)."""
+    v = rep.get(mp["rpt_var"])
+    if v is None or v.ndim != 1:
+        return None
+    if r_compat and mp["rpt_var"] in REPORT_PARAMETERS and not np.any(v != 0):
+        return None
+    s = _annual(v, t, mp["aggregate_to_year"],
+                stored_only=r_compat and mp["rpt_var"] in REPORT_PARAMETERS)
+    return (s + mp["rpt_var0"]) * mp["rpt_var_scale"] * mp["time_scale"]
+
+
 def rcmip_rows(rep, inp, mapping=None, template=None, climate_model=None, r_compat=None):
     """RCMIP3 submission rows for this run (one ensemble member), as a DataFrame.
 
@@ -355,14 +373,9 @@ def rcmip_rows(rep, inp, mapping=None, template=None, climate_model=None, r_comp
     member = str(int(cfg.case or "0"))
     rows = []
     for _, mp in m.iterrows():
-        v = rep.get(mp["rpt_var"])
-        if v is None or v.ndim != 1:
+        s = mapped_annual(rep, inp.t, mp, r_compat)
+        if s is None:
             continue
-        if r_compat and mp["rpt_var"] in REPORT_PARAMETERS and not np.any(v != 0):
-            continue
-        s = _annual(v, inp.t, mp["aggregate_to_year"],
-                    stored_only=r_compat and mp["rpt_var"] in REPORT_PARAMETERS)
-        s = (s + mp["rpt_var0"]) * mp["rpt_var_scale"] * mp["time_scale"]
         row = dict(climate_model=climate_model, model="unspecified", scenario=scenario,
                    region="World", variable=mp["Variable"],
                    unit=str(mp["Unit"]).replace("MAGICC ", ""), ensemble_member=member)

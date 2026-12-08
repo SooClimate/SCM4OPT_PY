@@ -150,6 +150,14 @@ Per-gas, per-box and per-region variables have extra trailing dimensions
 --scen=contrib_rfc: prescribed forcing components -> ERF -> DOECLIM only;
 no carbon cycle or chemistry.
 
+### `run_erf(cfg, ftot, doe_params=None)`
+
+DOECLIM alone, driven by a prescribed total ERF (W/m2, one value per step) from
+equilibrium (zero anomalies at the first step); no carbon cycle, chemistry or other
+forcing, and no efficacy applied to the ERF. Used by api.run_erf_driven.
+doe_params : DoeclimParams for len(ftot) steps (default: loaded from cfg)
+Returns the DOECLIM outputs (doe_*) and scm_ftot, scm_tatm, scm_sst, erf_tot.
+
 ### `write_report(out, inp)`
 
 --rout3: the model report as CSV (+ the RCMIP3 template CSV).

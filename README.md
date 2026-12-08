@@ -8,7 +8,7 @@ coupled climate model: carbon cycle (land, ocean, atmosphere), atmospheric chemi
 radiative forcing and the DOECLIM energy-balance model, at a 1/6-year time step.
 It runs scenario experiments (contribution analysis, RCMIP3) and parameter ensembles.
 
-Version 4.2.5.
+Version 4.3.0.
 
 ## Documentation
 
@@ -31,10 +31,10 @@ Python >= 3.10. Ensembles also need GNU parallel. All inputs and outputs are CSV
 
 The parameter tables (CMIP6 calibrations, natural forcing, RCMIP3 output mapping,
 ensemble members, ...) are in `scm4opt/data/`, tracked in git and installed with the
-package. This repository also holds 80 scenario input files, in
+package. This repository also holds 84 scenario input files, in
 `scm4opt/data/RCMIP3/`, `contrib/` (land cover), `AGAGE/` and `NOAA/`: those of the tests
 and of the RCMIP3 experiments
-`historical`, `esm-hist`, `esm-allGHG-hist`,
+`historical`, `esm-hist`, `esm-allGHG-hist`, `piControl`, `esm-piControl`,
 from 1850 and, with `--first_year=1750`, from 1750. They are listed with their size and
 SHA-256 checksum in `scm4opt/data/inputs_manifest.csv` and installed with the package
 (also by `pip install scm4opt`). These runs need no other download:
@@ -48,7 +48,7 @@ scm4opt data verify                              # files against inputs_manifest
 
 The inputs of the other experiments and of the contribution runs are distributed
 separately as SCM4OPT_PY_DAT, published on Zenodo:
-[doi:10.5281/zenodo.24640296](https://doi.org/10.5281/zenodo.24640296). Download it into a
+[doi:10.5281/zenodo.24734703](https://doi.org/10.5281/zenodo.24734703). Download it into a
 folder (unzip the full archive first, then any update archive over it) and point the
 model to that folder with `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT` (or `--dat_dir=...`
 per run); parameter tables missing there are taken from `scm4opt/data/`. Further input files copied into

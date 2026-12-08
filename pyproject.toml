@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scm4opt"
-version = "4.2.5"
+version = "4.3.0"
 description = "SCM4OPT: Simple Climate Model for OPTimization (Python version)"
 readme = "README.md"
 license = "GPL-3.0-or-later"
@@ -21,7 +21,7 @@ Homepage = "https://github.com/SooClimate/SCM4OPT_PY"
 Source = "https://github.com/SooClimate/SCM4OPT_PY"
 Documentation = "https://github.com/SooClimate/SCM4OPT_PY/tree/main/docs"
 Issues = "https://github.com/SooClimate/SCM4OPT_PY/issues"
-Data = "https://doi.org/10.5281/zenodo.24640296"
+Data = "https://doi.org/10.5281/zenodo.24734703"
 
 [project.optional-dependencies]
 test = ["pytest"]
@@ -99,10 +99,14 @@ scm4opt = [
     "data/RCMIP3/esm-hist_1750.csv",
     "data/RCMIP3/esm-hist_conc.csv",
     "data/RCMIP3/esm-hist_conc_1750.csv",
+    "data/RCMIP3/esm-piControl.csv",
+    "data/RCMIP3/esm-piControl_conc.csv",
     "data/RCMIP3/historical.csv",
     "data/RCMIP3/historical_1750.csv",
     "data/RCMIP3/historical_conc.csv",
     "data/RCMIP3/historical_conc_1750.csv",
+    "data/RCMIP3/piControl.csv",
+    "data/RCMIP3/piControl_conc.csv",
     "data/RCMIP3/ssp126.csv",
     "data/RCMIP3/ssp585.csv",
     "data/RCMIP3/ssp585_conc.csv",

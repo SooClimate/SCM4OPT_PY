@@ -34,7 +34,7 @@ scm4opt --version
 ```
 
 The parameter tables come with the package, and so do the scenario inputs of the RCMIP3
-experiments `historical`, `esm-hist`, `esm-allGHG-hist`; the other scenario inputs are a separate download, found
+experiments `historical`, `esm-hist`, `esm-allGHG-hist`, `piControl`, `esm-piControl`; the other scenario inputs are a separate download, found
 through `$SCM4OPT_DATA` or in `scm4opt/data/` of an editable install (section 2). Without installing, run from the
 repository folder as `python3 -m scm4opt ...`.
 
@@ -54,10 +54,10 @@ The model reads two kinds of data:
 | `contrib/` | emission totals, land cover, land-use CO2 and the contribution-run forcing data | scenario inputs |
 | `AGAGE/`, `NOAA/` | observed concentrations | scenario inputs |
 
-The scenario inputs of the RCMIP3 experiments `historical`, `esm-hist`, `esm-allGHG-hist` (from 1850 and from 1750) are
+The scenario inputs of the RCMIP3 experiments `historical`, `esm-hist`, `esm-allGHG-hist`, `piControl`, `esm-piControl` (from 1850 and from 1750) are
 included in `scm4opt/data/` of this repository. The others are distributed separately
 as SCM4OPT_PY_DAT, published on Zenodo:
-[doi:10.5281/zenodo.24640296](https://doi.org/10.5281/zenodo.24640296) (unzip the full archive first, then any update archive over it). Use them from their own folder with `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT`,
+[doi:10.5281/zenodo.24734703](https://doi.org/10.5281/zenodo.24734703) (unzip the full archive first, then any update archive over it). Use them from their own folder with `export SCM4OPT_DATA=/path/to/SCM4OPT_PY_DAT`,
 or copy the four folders into `scm4opt/data/`. They are listed with their size and SHA-256
 checksum in `inputs_manifest.csv` of the data folder:
 

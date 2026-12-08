@@ -431,6 +431,31 @@ def run_rfc(cfg, inp):
     return out
 
 
+def run_erf(cfg, ftot, doe_params=None):
+    """DOECLIM alone, driven by a prescribed total ERF (W/m2, one value per step) from
+    equilibrium (zero anomalies at the first step); no carbon cycle, chemistry or other
+    forcing, and no efficacy applied to the ERF. Used by api.run_erf_driven.
+    doe_params : DoeclimParams for len(ftot) steps (default: loaded from cfg)
+    Returns the DOECLIM outputs (doe_*) and scm_ftot, scm_tatm, scm_sst, erf_tot."""
+    ftot = np.asarray(ftot, dtype=float)
+    N = len(ftot)
+    pd_ = doe_params or load_doeclim_params(cfg, N)
+    doe = None
+    dsteps = []
+    scm = {k: np.zeros(N) for k in ("tatm", "sst")}
+    for n in range(N):
+        doe = doeclim_step(pd_, doe, DoeclimDrivers(ftot[n]))
+        d = doe.out
+        g = glue(pd_, d)
+        scm["tatm"][n], scm["sst"][n] = g["scm_tatm"], g["scm_sst"]
+        dsteps.append(d)
+    out = _stack(dsteps, DoeclimStep, "doe_")
+    out |= {f"scm_{k}": v for k, v in scm.items()}
+    out["scm_ftot"] = ftot
+    out["erf_tot"] = ftot
+    return out
+
+
 def _stack(steps, cls, prefix):
     return {prefix + f.name: np.array([getattr(s, f.name) for s in steps]) for f in fields(cls)}
 

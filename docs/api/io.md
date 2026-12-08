@@ -346,6 +346,11 @@ as per_step. NCYCLE_SYMBOLS are reported only with --use_ncycle (the N-cycle mod
 not available here, so they are skipped).
 ```
 
+### `total_heat_uptake(out, doe_params)`
+
+Total heat uptake (RCMIP3 Heat Uptake), 1e22 J/yr: ocean plus land, heatcap_land *
+dT_land/dt over the land area (DOECLIM's atmosphere has no heat capacity).
+
 ### `build_report(out, inp, doe_params)`
 
 The report symbols from a coupled run.
@@ -405,6 +410,12 @@ Header of the 'your_data' sheet of the RCMIP3 submission template.
 
 Default: its header row saved as a CSV (..._columns.csv), so no Excel reader
 (openpyxl) is needed; an .xlsx / .xls path is read with pandas.read_excel.
+
+### `mapped_annual(rep, t, mp, r_compat)`
+
+Yearly values of one output_mapping row (mp) from the report rep, in its RCMIP unit,
+or None when the run has no such series (or, with r_compat, a report parameter that is
+zero everywhere).
 
 ### `rcmip_rows(rep, inp, mapping=None, template=None, climate_model=None, r_compat=None)`
 

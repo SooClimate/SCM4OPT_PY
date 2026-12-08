@@ -180,6 +180,10 @@ class RunConfig:
                                # this amount (the step reaching it is cut to the exact amount),
                                # then 0 (esm-1pct-brch-*PgC from 1pctCO2); the run of
                                # --co2_compat_from may then be shorter than this one
+    co2_log: bool | None = None  # --co2_log=1|0: CO2 forcing in the logarithmic form
+                               # 5.35*log(1 + D_CO2/CO2_init) with --ch4rfc=etminan (1), or
+                               # Etminan (0). Default: by --rname (LOG_CO2_RNAMES); Myhre is
+                               # always logarithmic
     pi_ref: bool | None = None # --pi_ref=1|0: idealised pre-industrial reference: the CO2, CH4,
                                # N2O, stratospheric H2O and the CH4/N2O parts of the O3 forcing
                                # relative to their first-step values, and the land regrowth
@@ -375,7 +379,7 @@ def config_from_flags(flags):
             elif name in ("use_ncycle", "tproj", "thist", "zero_nature", "use_ssp534", "co2_only",
                           "co2_rf_pi", "co2_carbon_pi",
                           "load_AGAGE", "load_NOAA", "fix_conc", "rcmip_csv", "report_csv",
-                          "rcmip_compat_ems", "ems_base0", "pi_ref",
+                          "rcmip_compat_ems", "ems_base0", "pi_ref", "co2_log",
                           "minus_ems", "rdc_mix", "use_cm", "reduce_after_cm",
                           "ref_compat", "doe_heat_ref", "temp_ref", "ems_ref", "state_ref",
                           "last_year_mean",
