@@ -8,7 +8,7 @@ coupled climate model: carbon cycle (land, ocean, atmosphere), atmospheric chemi
 radiative forcing and the DOECLIM energy-balance model, at a 1/6-year time step.
 It runs scenario experiments (contribution analysis, RCMIP3) and parameter ensembles.
 
-Version 4.3.0.
+Version 4.3.1.
 
 ## Documentation
 
@@ -144,6 +144,22 @@ The code is licensed under the GNU General Public License, version 3 or later
 (`LICENSE`). It contains parts derived from Hector (GPL-3.0), OSCAR (CeCILL 2.1),
 DOECLIM and MAGICC6; see `NOTICE` for the credits and references. To cite SCM4OPT, see
 `CITATION.cff`.
+
+Publications using SCM4OPT:
+
+- Su, X., Takahashi, K., Fujimori, S., Hasegawa, T., Tanaka, K., Kato, E., Shiogama, H.,
+  Masui, T., & Emori, S. (2017). Emission pathways to achieve 2.0°C and 1.5°C climate
+  targets. *Earth's Future*, 5(6), 592–604.
+  [doi:10.1002/2016EF000492](https://doi.org/10.1002/2016EF000492)
+- Su, X., Tachiiri, K., Tanaka, K., Watanabe, M., & Kawamiya, M. (2022). Identifying
+  crucial emission sources under low forcing scenarios by a comprehensive attribution
+  analysis. *One Earth*, 5(12), 1354–1366.
+  [doi:10.1016/j.oneear.2022.10.009](https://doi.org/10.1016/j.oneear.2022.10.009)
+- Su, X., Shiogama, H., Tanaka, K., Tachiiri, K., Hajima, T., Watanabe, M., Kawamiya, M.,
+  Takahashi, K., & Yokohata, T. (2024). Reductions in atmospheric levels of non-CO<sub>2</sub>
+  greenhouse gases explain about a quarter of the 1998–2012 warming slowdown.
+  *Communications Earth & Environment*, 5(1), 594.
+  [doi:10.1038/s43247-024-01723-x](https://doi.org/10.1038/s43247-024-01723-x)
 
 `scm4opt/data/MAGICC6/land_c4mip_bern.csv` (the land parameters of the MAGICC6-defaults
 mode, used when no `--cm6mdl` calibration is selected) comes from the configuration
