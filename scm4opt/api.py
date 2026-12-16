@@ -98,7 +98,8 @@ def output_variables(rpt_vars, cfg=None):
 def _mapping(cfg):
     kw = {} if cfg is None else dict(
         ref_compat=cfg.ref_compat, first_year=cfg.first_year, heat_ref=cfg.doe_heat_ref,
-        temp_ref=cfg.temp_ref, ems_ref=cfg.ems_ref, state_ref=cfg.state_ref)
+        temp_ref=cfg.temp_ref, ems_ref=cfg.ems_ref, state_ref=cfg.state_ref,
+        ch4rfc=cfg.ch4rfc, ch4_conc_ref=cfg.ch4_conc_ref)
     return load_output_mapping(**kw)
 
 

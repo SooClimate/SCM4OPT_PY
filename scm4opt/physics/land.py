@@ -14,6 +14,9 @@ so a step never needs temperature at n.
 
 Options (--name=value flags):
   --cm6mdl=<ESM>          parameters from land_gcm_est.csv, feedbacks x 0.7
+  --lnd_est=<name>        land table data/CMIP6/<name>.csv instead of land_gcm_est.csv
+                          (e.g. land_gcm_est_c4mip, fitted to the C4MIP 1pctCO2 runs); its
+                          feedback factors are used as stored (the x 0.7 is for land_gcm_est only)
   no --cm6mdl             MAGICC6 defaults
                           (cm6mdl=None; the full model always sets a default)
   --scen=tcre / tcre2     derived values recomputed from the raw parameters
@@ -191,13 +194,13 @@ def magicc6_land_defaults(dat_dir=DAT_DIR):
     raw.update(SCM4OPT_LAND_DEFAULTS)
     return raw
 
-_FEEDBACK_SCALE = 0.7  # CMIP6 branch only
+_FEEDBACK_SCALE = 0.7  # CMIP6 branch, default table land_gcm_est.csv only
 
 
 def load_land_params(cfg=None):
     """Land parameters of a run configuration."""
     cfg = cfg or RunConfig()
-    p = _land_params(cfg.cm6mdl, cfg.dat_dir, cfg.scen, cfg.rname)
+    p = _land_params(cfg.cm6mdl, cfg.dat_dir, cfg.scen, cfg.rname, lnd_est=cfg.lnd_est)
     if cfg.pi_ref:      # regrowth 0 at the initial turnover times: the pools are a steady state
         p = replace(p, **{f"regrow_inter_{k}": -getattr(p, f"regrow_gradi_{k}")
                           * getattr(p, f"pool_0_{k}") / getattr(p, f"decay_0_{k}") for k in "phs"})
@@ -209,11 +212,12 @@ def load_land_params(cfg=None):
                    no_regrowth_frac_pre1850=None if nrg == "none" else float(nrg))
 
 
-def _land_params(cm6mdl, dat_dir=DAT_DIR, scen="contrib", rname=None, dt=DT):
+def _land_params(cm6mdl, dat_dir=DAT_DIR, scen="contrib", rname=None, dt=DT, lnd_est="land_gcm_est"):
     """Land parameters for one configuration.
 
     cm6mdl : CMIP6 model name (row of land_gcm_est.csv), or None for the MAGICC6
              defaults.
+    lnd_est : land table data/CMIP6/<lnd_est>.csv (--lnd_est); used with cm6mdl only.
     """
     if cm6mdl is None:
         raw = magicc6_land_defaults(dat_dir)
@@ -227,13 +231,14 @@ def _land_params(cm6mdl, dat_dir=DAT_DIR, scen="contrib", rname=None, dt=DT):
                    regrow_inter_s=1.057490e-01, regrow_gradi_s=-8.746865e-05)
         form = "tau1" if scen in ("tcre", "tcre2") else "tau"
     else:
-        df = pd.read_csv(data_path(dat_dir, "CMIP6", "land_gcm_est.csv"), index_col=0)
+        df = pd.read_csv(data_path(dat_dir, "CMIP6", f"{lnd_est}.csv"), index_col=0)
         if cm6mdl not in df.index:
-            raise ValueError(f"unknown --cm6mdl={cm6mdl!r}; options: {list(df.index)}")
+            raise ValueError(f"unknown --cm6mdl={cm6mdl!r} in {lnd_est}.csv; options: {list(df.index)}")
         row = df.loc[cm6mdl]
         raw = {field: float(row[gname]) for gname, field in RAW.items()}
+        scale = _FEEDBACK_SCALE if lnd_est == "land_gcm_est" else 1.0   # other tables: as stored
         for k in ("k_npp", "k_resp", "k_detr", "k_soil"):
-            raw[k] = raw[k] * _FEEDBACK_SCALE
+            raw[k] = raw[k] * scale
         form = "tau1"
     return LandParams(**raw, **_derive(raw, form),
                       fert_sigmoid_only=(rname == "abrupt-0p5xCO2"))

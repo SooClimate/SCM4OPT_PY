@@ -33,6 +33,8 @@ All options are given as `--name=value` flags (booleans `=1` / `=0`, `--cm6mdl=N
 | `--zero_nature` | bool | `False` | --zero_nature: no volcanic, solar or dust forcing |
 | `--clim_sensi` | float \| None | `None` | --clim_sensi: overrides DOECLIM's doe_t2co (ECS) |
 | `--doe_est` | str | `doe_gcm_est` | --doe_est=<name>: DOECLIM table dat/CMIP6/<name>.csv (e.g. a kappa-grid table) |
+| `--lnd_est` | str | `land_gcm_est` | --lnd_est=<name>: land table dat/CMIP6/<name>.csv (e.g. land_gcm_est_c4mip) |
+| `--ocn_est` | str | `ocean_gcm_osc_est` | --ocn_est=<name>: ocean table dat/CMIP6/<name>.csv (e.g. ocean_gcm_osc_est_gcb) |
 | `--doe_eff` | float \| None | `None` | --doe_eff: efficacy of ocean heat uptake in DOECLIM (overrides the table) |
 | `--doe_rlam` | float \| None | `None` | --doe_rlam: DOECLIM land/sea-surface sensitivity ratio (overrides the table) |
 | `--use_ssp534` | bool | `False` | --use_ssp534: no effect on DOECLIM since doe_gcm_est.csv |
@@ -79,6 +81,7 @@ All options are given as `--name=value` flags (booleans `=1` / `=0`, `--cm6mdl=N
 | `--temp_ref` | bool | `False` | --temp_ref=1: RCMIP3 Surface Air/Ocean Temperature Change at the start of each year, as in the SCM4OPT v4.1 reference results; default: annual means |
 | `--ems_ref` | bool | `False` | --ems_ref=1: RCMIP3 Emissions rows as yearly means over the steps, as in the SCM4OPT v4.1 reference results; default: the annual input values (report.INPUT_EMISSIONS) |
 | `--state_ref` | bool | `False` | --state_ref=1: RCMIP3 concentrations, effective radiative forcing and carbon pools at the start of each year, as in the SCM4OPT v4.1 reference results; default: annual means (report.ANNUAL_MEAN_STATES) |
+| `--ch4_conc_ref` | bool | `False` | --ch4_conc_ref=1: RCMIP3 Atmospheric Concentrations\|CH4 with the offset of output_mapping.csv (729 ppb, the Etminan reference) for every member, as in the SCM4OPT v4.1 reference results; default: the reference concentration of the member's CH4 forcing (--ch4rfc), so the reported CH4 is the one the model runs with |
 | `--last_year_mean` | bool | `True` | --scen=rcmip3: run the 5 steps after last_year.0 too (inputs a file has no value for are held at last_year, prescribed concentrations continue their last annual change), so that the last year's annual means cover the whole year; --last_year_mean=0: end at last_year.0 (the last year is then that single step) |
 | `--rcmip_csv` | bool | `True` | with --rout3, also write the RCMIP3 template CSV |
 | `--rcmip_compat_ems` | bool | `False` | --rcmip_compat_ems=1: where CO2 is prescribed, the RCMIP3 rows Emissions\|CO2 and Emissions\|CO2\|Fossil and Industry hold the compatible emissions (scm_ems_co2_compat, scm_eind_co2_compat) instead of the scenario's input emissions |

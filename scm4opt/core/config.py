@@ -153,6 +153,8 @@ class RunConfig:
     zero_nature: bool = False  # --zero_nature: no volcanic, solar or dust forcing
     clim_sensi: float | None = None  # --clim_sensi: overrides DOECLIM's doe_t2co (ECS)
     doe_est: str = "doe_gcm_est"  # --doe_est=<name>: DOECLIM table dat/CMIP6/<name>.csv (e.g. a kappa-grid table)
+    lnd_est: str = "land_gcm_est"  # --lnd_est=<name>: land table dat/CMIP6/<name>.csv (e.g. land_gcm_est_c4mip)
+    ocn_est: str = "ocean_gcm_osc_est"  # --ocn_est=<name>: ocean table dat/CMIP6/<name>.csv (e.g. ocean_gcm_osc_est_gcb)
     doe_eff: float | None = None  # --doe_eff: efficacy of ocean heat uptake in DOECLIM (overrides the table)
     doe_rlam: float | None = None  # --doe_rlam: DOECLIM land/sea-surface sensitivity ratio (overrides the table)
     use_ssp534: bool = False   # --use_ssp534: no effect on DOECLIM since doe_gcm_est.csv
@@ -260,6 +262,11 @@ class RunConfig:
     state_ref: bool = False    # --state_ref=1: RCMIP3 concentrations, effective radiative forcing
                                # and carbon pools at the start of each year, as in the SCM4OPT v4.1
                                # reference results; default: annual means (report.ANNUAL_MEAN_STATES)
+    ch4_conc_ref: bool = False  # --ch4_conc_ref=1: RCMIP3 Atmospheric Concentrations|CH4 with the
+                               # offset of output_mapping.csv (729 ppb, the Etminan reference) for
+                               # every member, as in the SCM4OPT v4.1 reference results; default: the
+                               # reference concentration of the member's CH4 forcing (--ch4rfc), so
+                               # the reported CH4 is the one the model runs with
     last_year_mean: bool = True  # --scen=rcmip3: run the 5 steps after last_year.0 too (inputs
                                # a file has no value for are held at last_year, prescribed
                                # concentrations continue their last annual change), so that the last
@@ -382,6 +389,7 @@ def config_from_flags(flags):
                           "rcmip_compat_ems", "ems_base0", "pi_ref", "co2_log",
                           "minus_ems", "rdc_mix", "use_cm", "reduce_after_cm",
                           "ref_compat", "doe_heat_ref", "temp_ref", "ems_ref", "state_ref",
+                          "ch4_conc_ref",
                           "last_year_mean",
                           ):
                 value = value not in ("0", "")

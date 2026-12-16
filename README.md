@@ -8,7 +8,7 @@ coupled climate model: carbon cycle (land, ocean, atmosphere), atmospheric chemi
 radiative forcing and the DOECLIM energy-balance model, at a 1/6-year time step.
 It runs scenario experiments (contribution analysis, RCMIP3) and parameter ensembles.
 
-Version 4.3.1.
+Version 4.3.2.
 
 ## Documentation
 
@@ -123,7 +123,10 @@ input values (the steps interpolate between them, so yearly means moved part of 
 or step change into the year before); `--ems_ref=1` restores those yearly means, as in
 the v3.0.1 submission. Concentrations, effective radiative forcing and carbon pools are
 annual means as well; `--state_ref=1` restores their start-of-year values of the v3.0.1
-submission. An RCMIP3 run continues to the end of its last year (inputs a file has no
+submission. The CH4 concentration is reported relative to the reference concentration
+of each member's CH4 forcing formula, so it is the CH4 the model runs with (members
+with the Myhre et al. (1998) formula reported 2.41 ppb too little before);
+`--ch4_conc_ref=1` restores the single offset of the v3.0.1 submission. An RCMIP3 run continues to the end of its last year (inputs a file has no
 value for are held at the last year's value; prescribed concentrations continue their
 last annual change), so the last year is a full-year mean as well; `--last_year_mean=0` ends the run at the start of the last year, as in the v3.0.1
 submission.

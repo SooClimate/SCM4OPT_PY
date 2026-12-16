@@ -303,7 +303,10 @@ The member's RCMIP3 rows as written by the run.
 
 ### `rows_from_report(path, export_sce, member, mapping, year_cols)`
 
-The member's RCMIP3 rows rebuilt from its per-step report CSV.
+The member's RCMIP3 rows rebuilt from its per-step report CSV. The report does not
+record the member's CH4 forcing, so Atmospheric Concentrations|CH4 takes the offset of
+output_mapping.csv (the Etminan reference; 2.41 ppb low for --ch4rfc=myhre members,
+whose rows written by the run itself, --src member, are right).
 
 ### `export_experiment(sce, csv_dir, out_path, src='member', run_suffix='', jobs=1, mapping=None, template=None, log=<built-in function print>, climate_model='SCM4OPT(PY)v4.0')`
 
@@ -380,7 +383,7 @@ Write <rout3>/<rname>_<case>_<ctag>.csv (rout3: a folder, with or without a trai
 
 Write the contribution report (one row per model step); returns the path.
 
-### `load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=False, temp_ref=False, ems_ref=False, state_ref=False)`
+### `load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=False, temp_ref=False, ems_ref=False, state_ref=False, ch4rfc=None, ch4_conc_ref=False)`
 
 output_mapping.csv rows with rpt_out == 1 (the reported outputs).
 
@@ -403,6 +406,15 @@ ems_ref    : input emissions (INPUT_EMISSIONS) as yearly means over the steps, a
 state_ref  : concentrations, effective radiative forcing and carbon pools
              (ANNUAL_MEAN_STATES) at the start of each year, as in the reference
              submission files (--state_ref=1); default: their annual means.
+ch4rfc     : the member's CH4 forcing (--ch4rfc): the offset of Atmospheric
+             Concentrations|CH4 becomes the reference concentration of its forcing
+             (chemistry.baselines ch4_0; the model's CH4 is ch4_0 + chm_D_CH4), so the
+             reported CH4 is the one the model runs with. The offset of
+             output_mapping.csv (729 ppb) is the Etminan reference: before, members with
+             --ch4rfc=myhre (731.41 ppb) reported 2.41 ppb too little. None (no member,
+             e.g. rcmip_export --src report) or ch4_conc_ref (--ch4_conc_ref=1, as in the
+             reference submission files): the offset of output_mapping.csv. Not used with
+             first_year=1750 (one reference for both forcings).
 
 ### `template_columns(path=None)`
 
@@ -428,7 +440,8 @@ r_compat : as the SCM4OPT v4.1 reference submission files (default: --ref_compat
            that are zero everywhere get no row; False averages all steps and keeps
            every row.
 The mapping defaults to load_output_mapping(ref_compat=--ref_compat,
-heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref, state_ref=--state_ref).
+heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref, state_ref=--state_ref,
+ch4rfc=--ch4rfc, ch4_conc_ref=--ch4_conc_ref).
 
 ### `write_rcmip_csv(rep, inp, out_dir, **kw)`
 

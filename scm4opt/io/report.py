@@ -231,7 +231,8 @@ INPUT_EMISSIONS = "dat_sce_ems_"
 
 
 def load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=False,
-                        temp_ref=False, ems_ref=False, state_ref=False):
+                        temp_ref=False, ems_ref=False, state_ref=False, ch4rfc=None,
+                        ch4_conc_ref=False):
     """output_mapping.csv rows with rpt_out == 1 (the reported outputs).
 
     first_year : 1750 (--first_year=1750): the concentration offsets rpt_var0 of the gases
@@ -253,6 +254,15 @@ def load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=Fa
     state_ref  : concentrations, effective radiative forcing and carbon pools
                  (ANNUAL_MEAN_STATES) at the start of each year, as in the reference
                  submission files (--state_ref=1); default: their annual means.
+    ch4rfc     : the member's CH4 forcing (--ch4rfc): the offset of Atmospheric
+                 Concentrations|CH4 becomes the reference concentration of its forcing
+                 (chemistry.baselines ch4_0; the model's CH4 is ch4_0 + chm_D_CH4), so the
+                 reported CH4 is the one the model runs with. The offset of
+                 output_mapping.csv (729 ppb) is the Etminan reference: before, members with
+                 --ch4rfc=myhre (731.41 ppb) reported 2.41 ppb too little. None (no member,
+                 e.g. rcmip_export --src report) or ch4_conc_ref (--ch4_conc_ref=1, as in the
+                 reference submission files): the offset of output_mapping.csv. Not used with
+                 first_year=1750 (one reference for both forcings).
     """
     m = pd.read_csv(path or data_path(DAT_DIR, "RCMIP3_src", "output_mapping.csv"))
     m = m[(m["rpt_out"] == 1) & m["rpt_var"].notna()].copy()
@@ -267,6 +277,9 @@ def load_output_mapping(path=None, ref_compat=True, first_year=1850, heat_ref=Fa
                .where(m["rpt_var"].str.lower().str.match(r"^(chm_d_|scm_d_co2$)")))
         sel = gas.isin(off.keys())
         m.loc[sel, "rpt_var0"] = gas[sel].map(off)
+    elif ch4rfc is not None and not ch4_conc_ref:
+        from ..physics.chemistry import baselines
+        m.loc[m["rpt_var"] == "chm_D_CH4", "rpt_var0"] = baselines(ch4rfc, first_year)["ch4_0"]
     href = ref_compat and heat_ref
     compat = PER_STEP_COMPAT if href else frozenset()
     per_step = m["rpt_var"].isin(per_step_names() | compat)   # time basis: registry
@@ -349,13 +362,15 @@ def rcmip_rows(rep, inp, mapping=None, template=None, climate_model=None, r_comp
                that are zero everywhere get no row; False averages all steps and keeps
                every row.
     The mapping defaults to load_output_mapping(ref_compat=--ref_compat,
-    heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref, state_ref=--state_ref).
+    heat_ref=--doe_heat_ref, temp_ref=--temp_ref, ems_ref=--ems_ref, state_ref=--state_ref,
+    ch4rfc=--ch4rfc, ch4_conc_ref=--ch4_conc_ref).
     """
     cfg = inp.cfg
     r_compat = cfg.ref_compat if r_compat is None else r_compat
     m = (load_output_mapping(ref_compat=cfg.ref_compat, first_year=cfg.first_year,
                              heat_ref=cfg.doe_heat_ref, temp_ref=cfg.temp_ref,
-                             ems_ref=cfg.ems_ref, state_ref=cfg.state_ref)
+                             ems_ref=cfg.ems_ref, state_ref=cfg.state_ref,
+                             ch4rfc=cfg.ch4rfc, ch4_conc_ref=cfg.ch4_conc_ref)
          if mapping is None else mapping)
     if cfg.rcmip_compat_ems:
         m = m.copy()

@@ -465,6 +465,9 @@ so a step never needs temperature at n.
 
 Options (--name=value flags):
   --cm6mdl=<ESM>          parameters from land_gcm_est.csv, feedbacks x 0.7
+  --lnd_est=<name>        land table data/CMIP6/<name>.csv instead of land_gcm_est.csv
+                          (e.g. land_gcm_est_c4mip, fitted to the C4MIP 1pctCO2 runs); its
+                          feedback factors are used as stored (the x 0.7 is for land_gcm_est only)
   no --cm6mdl             MAGICC6 defaults
                           (cm6mdl=None; the full model always sets a default)
   --scen=tcre / tcre2     derived values recomputed from the raw parameters
@@ -727,6 +730,8 @@ export to the deep ocean.
 
 Options (config.OceanOptions, RunConfig.cm6mdl / rname):
   --cm6mdl=<ESM>           alpha_mld..sst_0 from ocean_gcm_osc_est.csv
+  --ocn_est=<name>         ocean table data/CMIP6/<name>.csv instead (e.g. ocean_gcm_osc_est_gcb:
+                           mld_0 x 1.274, fitted to the GCB 2024 ocean sink)
   no --cm6mdl              surf_layer(v_osn_model) + tbl_OSNKtrans(mod_OSNKtrans)
   v_osn_model              box model: HILDA | BD-model | 2D-model | 3D-model
   mod_OSNKchem, --pco2_form, pco2_w_*   pCO2 emulator: Poly | Pade | Power, weighted

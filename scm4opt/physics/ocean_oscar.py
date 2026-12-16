@@ -22,6 +22,8 @@ export to the deep ocean.
 
 Options (config.OceanOptions, RunConfig.cm6mdl / rname):
   --cm6mdl=<ESM>           alpha_mld..sst_0 from ocean_gcm_osc_est.csv
+  --ocn_est=<name>         ocean table data/CMIP6/<name>.csv instead (e.g. ocean_gcm_osc_est_gcb:
+                           mld_0 x 1.274, fitted to the GCB 2024 ocean sink)
   no --cm6mdl              surf_layer(v_osn_model) + tbl_OSNKtrans(mod_OSNKtrans)
   v_osn_model              box model: HILDA | BD-model | 2D-model | 3D-model
   mod_OSNKchem, --pco2_form, pco2_w_*   pCO2 emulator: Poly | Pade | Power, weighted
@@ -160,22 +162,23 @@ def pco2_switch(o):
 def load_ocean_params(cfg=None):
     """OSCAR ocean parameters of a run configuration."""
     cfg = cfg or RunConfig()
-    return replace(_ocean_params(cfg.cm6mdl, cfg.ocean, cfg.dat_dir, cfg.rname),
+    return replace(_ocean_params(cfg.cm6mdl, cfg.ocean, cfg.dat_dir, cfg.rname, ocn_est=cfg.ocn_est),
                    flux_bounds=not cfg.load_conc, ref_compat=cfg.ref_compat,
                    co2_0=CO2_CONC_1750 if cfg.first_year == 1750 else CO2_0)
 
 
-def _ocean_params(cm6mdl, opts=None, dat_dir=DAT_DIR, rname=None):
+def _ocean_params(cm6mdl, opts=None, dat_dir=DAT_DIR, rname=None, ocn_est="ocean_gcm_osc_est"):
     """Ocean parameters for one configuration.
 
     cm6mdl : CMIP6 model (row of ocean_gcm_osc_est.csv), or None for the
              surf_layer / tbl_OSNKtrans defaults.
+    ocn_est : ocean table data/CMIP6/<ocn_est>.csv (--ocn_est); used with cm6mdl only.
     """
     o = opts or OceanOptions()
     if cm6mdl is not None:
-        df = pd.read_csv(data_path(dat_dir, "CMIP6", "ocean_gcm_osc_est.csv"), index_col=0)
+        df = pd.read_csv(data_path(dat_dir, "CMIP6", f"{ocn_est}.csv"), index_col=0)
         if cm6mdl not in df.index:
-            raise ValueError(f"unknown --cm6mdl={cm6mdl!r}; options: {list(df.index)}")
+            raise ValueError(f"unknown --cm6mdl={cm6mdl!r} in {ocn_est}.csv; options: {list(df.index)}")
         row = df.loc[cm6mdl]
         cols = {"alpha_mld": "alpha_mld", "gamma_mld": "gamma_mld", "gas_exchange_rate": "v_fg",
                 "area_ocean": "A_ocean", "mld_0": "mld_0", "sst_0": "sst_0"}   # field: CSV column

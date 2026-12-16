@@ -119,6 +119,28 @@ def test_rcmip_states_are_annual_means():
             assert np.isclose(float(rr.loc[v, str(y)]), (x[whole & (yr == y)][0] + off) * scale, rtol=1e-12)
 
 
+def test_rcmip_ch4_concentration():
+    """Atmospheric Concentrations|CH4 is the CH4 the model runs with: the reference
+    concentration of the member's CH4 forcing plus the anomaly (Myhre: 731.41 ppb);
+    --ch4_conc_ref=1: the offset of output_mapping.csv (729 ppb) for every member, as in
+    the reference submission files."""
+    from scm4opt.io.report import build_report, rcmip_rows
+    v = "Atmospheric Concentrations|CH4"
+    flags = ["--scen=rcmip3", "--rname=1pctCO2", "--load_conc=all", "--ch4rfc=myhre"]
+    inp, out = _run(flags)
+    rep = build_report(out, inp, load_doeclim_params(inp.cfg, inp.t.n))
+    ch4_0 = C.load_chem_params(inp.cfg).ch4_0
+    assert np.isclose(ch4_0, 731.4059957)
+    yr = np.floor(inp.t.tval + 1e-6).astype(int)
+    r = rcmip_rows(rep, inp).set_index("variable")
+    assert np.isclose(float(r.loc[v, "1900"]), rep["chm_D_CH4"][yr == 1900].mean() + ch4_0,
+                      rtol=1e-12)
+    ref_inp, _ = _run(flags + ["--ch4_conc_ref=1"])
+    rr = rcmip_rows(rep, ref_inp).set_index("variable")
+    assert np.isclose(float(r.loc[v, "1900"]) - float(rr.loc[v, "1900"]), ch4_0 - 729.0,
+                      rtol=1e-9)
+
+
 def test_rcmip_emissions_are_annual_inputs():
     """RCMIP3 Emissions rows: the annual input, the value at the whole-year step (a pulse
     stays in its year and keeps its size); --ems_ref=1: yearly means over the steps."""

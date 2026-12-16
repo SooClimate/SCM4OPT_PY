@@ -90,7 +90,10 @@ def rows_from_member(path):
 
 
 def rows_from_report(path, export_sce, member, mapping, year_cols):
-    """The member's RCMIP3 rows rebuilt from its per-step report CSV."""
+    """The member's RCMIP3 rows rebuilt from its per-step report CSV. The report does not
+    record the member's CH4 forcing, so Atmospheric Concentrations|CH4 takes the offset of
+    output_mapping.csv (the Etminan reference; 2.41 ppb low for --ch4rfc=myhre members,
+    whose rows written by the run itself, --src member, are right)."""
     hdr = pd.read_csv(path, nrows=0).columns
     use = [v for v in dict.fromkeys(mapping["rpt_var"]) if v in hdr]
     rpt = pd.read_csv(path, usecols=["t"] + use, float_precision="round_trip")
