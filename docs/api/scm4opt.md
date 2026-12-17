@@ -2,7 +2,129 @@
 
 # top-level modules
 
-Modules: [`scm4opt.cli`](#scm4optcli), [`scm4opt.ensemble`](#scm4optensemble)
+Modules: [`scm4opt.api`](#scm4optapi), [`scm4opt.cli`](#scm4optcli), [`scm4opt.ensemble`](#scm4optensemble)
+
+
+## `scm4opt.api`
+
+```text
+In-memory interface: run SCM4OPT from tables and get annual-mean tables back.
+
+For wrappers such as the openscm-runner adapter (doc/ar7_next_steps.md, section 5).
+Nothing is read from or written to run files: inputs come as pandas tables, and each
+ensemble member's outputs are returned as a wide table with the RCMIP3 variable names,
+index (variable, region, unit) and one column per year. The data folder is always passed
+explicitly; nothing here reads SCM4OPT_DATA or another environment variable.
+
+Time conventions (inputs are annual values labelled with their year):
+- ERF-driven runs: each year's six model steps take that year's value, so the annual mean
+  of the steps equals the input (a step change starts exactly at the start of its year).
+- Concentration- and emission-driven runs: as the RCMIP3 inputs (sum_rcmip3.r,
+  adjust_to_season), linear between the values at the start of each year; after the last
+  year, concentrations continue their last annual change and emissions are held
+  (inputs.TimeAxis.extend_tail / hold_tail), so the run reproduces the RCMIP3 runs.
+Outputs cover the input's years, as annual means where output_mapping.csv makes them so
+(temperatures, heat uptake, forcing, concentrations, carbon pools).
+
+Implemented: ERF-driven runs from equilibrium (run_erf_driven) and the CO2-only
+experiments branching off pre-industrial (run_co2_concentration_driven,
+run_co2_emission_driven).
+```
+
+### class `Member`
+
+One ensemble member: its ID (the --case number) and its model flags.
+
+Fields: `id`, `flags`
+
+### `default_members_path()`
+
+The member list ensemble.py uses: mpi/rcmip_unc.sh of the development tree, else
+data/ensemble/rcmip_unc.txt of the package.
+
+### `load_members(path=None)`
+
+The ensemble members of a member list (one line of --name=value flags each, with
+--case=NNNNNN), in file order.
+
+### `member_config(member, dat_dir, **overrides)`
+
+RunConfig of a member, with the data folder given explicitly.
+
+### `output_variables(rpt_vars, cfg=None)`
+
+RCMIP3 variable names (output_mapping.csv) of the given report series.
+
+### `annual_table(rep, t, cfg, variables)`
+
+Wide table of the requested RCMIP3 variables from the report series rep (on time
+axis t): index (variable, region, unit), one column per year. Raises ValueError for
+a variable the run does not provide. Yearly means are over all six steps and every
+requested row is kept, also an all-zero one (rcmip_rows with r_compat=False).
+
+### `annual_series(table, variable)`
+
+One timeseries of a wide input table (a Series indexed by year, or a DataFrame with
+a 'variable' index level and integer year columns), as a float Series over consecutive
+years.
+
+### `per_step(series)`
+
+Annual values -> model steps: each year's six steps take its value.
+
+### `run_erf_driven(erf, member, dat_dir, variables=None)`
+
+One member driven by a total ERF from equilibrium (DOECLIM only; scm4opt.run_erf).
+
+erf       : annual-mean total ERF in W/m^2 (a Series indexed by year, or a wide table
+            with the row 'Effective Radiative Forcing'); any first year
+member    : Member (load_members)
+dat_dir   : data folder (parameter tables)
+variables : RCMIP3 output names (default ERF_OUTPUT_VARIABLES)
+Returns the wide annual table of the outputs over the input's years.
+
+### `to_steps(series, tail, extend=False)`
+
+Annual values -> model steps as the RCMIP3 inputs: linear between the values at the
+start of each year (sum_rcmip3.r, adjust_to_season), then the tail steps after the last
+year held, or with extend continuing the last annual change (concentrations).
+
+### `coupled_output_variables(dat_dir, member=None)`
+
+Outputs of the coupled (concentration- or emission-driven) runs: every RCMIP3
+variable of output_mapping.csv the run produces, except the input emissions.
+
+### `pre_industrial_co2(member, dat_dir)`
+
+The pre-industrial CO2 concentration [ppm] of the runs branching off pre-industrial:
+that of the piControl inputs (the reference of their forcing).
+
+### `run_co2_concentration_driven(co2, member, dat_dir, variables, co2_log=None)`
+
+One member with prescribed CO2 concentrations branching off pre-industrial (e.g.
+1pctCO2, abrupt-4xCO2); everything else held at pre-industrial (the piControl inputs).
+
+co2       : annual CO2 concentrations [ppm] from 1850 (a Series indexed by year, or a
+            wide table with the row 'Atmospheric Concentrations|CO2'); any last year
+member    : Member (load_members); dat_dir : data folder
+variables : RCMIP3 output names (coupled_output_variables)
+co2_log   : CO2 forcing in the logarithmic form (--co2_log); None: the member's default
+            (Etminan, logarithmic with --ch4rfc=myhre)
+Returns the wide annual table of the outputs over the input's years. The forcing is
+relative to the pre-industrial state (--pi_ref), whose CO2 is that of piControl.
+
+### `run_co2_emission_driven(co2_fossil, member, dat_dir, variables, co2_log=None)`
+
+One member with prescribed fossil CO2 emissions branching off pre-industrial (e.g.
+esm-flat10); no land-use CO2 emissions, everything else held at pre-industrial (the
+esm-piControl inputs, CO2 emission-driven).
+
+co2_fossil : annual fossil CO2 emissions [Mt CO2/yr] from 1850 (a Series indexed by
+             year, or a wide table with the row 'Emissions|CO2|Fossil'); any last year
+member, dat_dir, variables, co2_log : as run_co2_concentration_driven
+Returns the wide annual table of the outputs over the input's years.
+
+Constants: `CO2_CONC_CONTROL`, `CO2_CONC_VARIABLE`, `CO2_EMISSION_CONTROL`, `CO2_FOSSIL_VARIABLE`, `CO2_MT_TO_GTC`, `ERF_OUTPUT_VARIABLES`, `ERF_VARIABLE`, `INDEX_LEVELS`, `PACKAGE_DATA_DIR`, `PRE_INDUSTRIAL_YEAR`, `REPO_DIR`, `STEPS_PER_YEAR`
 
 
 ## `scm4opt.cli`
@@ -48,7 +170,8 @@ Usage (from anywhere):
   python3 -m scm4opt.ensemble --list-rcmip3                          # all experiments
 For --scen=rcmip3 the experiment's standard options are added (--load_conc=all for
 concentration-driven, --load_conc=nco2 for esm-* experiments; rcmip3_data.py), unless
---no-standard-options or given explicitly after --. Missing inputs: exit code 3.
+--no-standard-options or given explicitly after --. Missing inputs, or --first_year=1750
+with an experiment without a historical period (rcmip3_data.RCMIP3_NO_1750): exit code 3.
 
 Directories (environment values are honoured when already set):
   mdl_dir  repository root (default: two levels above this file)
@@ -56,7 +179,9 @@ Directories (environment values are honoured when already set):
   tmp_dir  member list + parallel job log, default ${mdl_dir}exe/<rname>/
 With --ocean_model=hector (ocean_hector.py instead of the OSCAR ocean) the defaults get a
 _hector suffix (rcmip_<rname>_hector/, exe/<rname>_hector/), so the two ensembles do not
-overwrite each other (same file names inside).
+overwrite each other (same file names inside). With --first_year=1750 among the model
+flags the defaults get a _1750 suffix in the same way (rcmip_<rname>_1750/), and the
+inputs are the "_1750" files.
 ```
 
 ### `parse_cases(spec, n)`

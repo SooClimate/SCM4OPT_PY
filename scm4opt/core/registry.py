@@ -35,14 +35,17 @@ TIME_BASES = ("state", "per_step", "per_year", "none")
 REPORT_GROUPS = ("variable", "parameter")
 RCMIP_TOLERANCE = 2e-3   # the export uses rounded molar-mass ratios (44/12, 44/28, 17/14, 2)
 
-# Known RCMIP3 export unit problems, kept so the export stays identical to the SCM4OPT v4.1
-# reference submission files (see the registry descriptions of these variables):
+# Known RCMIP3 export unit problems of the default export (none; check_rcmip_mapping skips them).
+KNOWN_RCMIP_ISSUES = frozenset()
+
+# Ocean heat variables whose former export is restored by --doe_heat_ref=1 (with
+# --ref_compat=1), as in the SCM4OPT v4.1 reference submission files:
 #   doe_heatcontent  1e22 J exported as ZJ (x10 missing); its interior part is summed
 #                    without dt (6x too large)
 #   doe_heatflux     a rate in 1e22 J/yr, exported as ZJ/yr (x10 missing) and summed over
 #                    the steps of a year like a per-step amount (x6); its mixed-layer part
 #                    is a per-step energy
-KNOWN_RCMIP_ISSUES = frozenset(("doe_heatcontent", "doe_heatflux"))
+HEAT_REF_VARS = frozenset(("doe_heatcontent", "doe_heatflux"))
 
 
 @lru_cache(maxsize=None)

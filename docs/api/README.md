@@ -6,7 +6,7 @@ Generated from the docstrings and signatures of the package. Conventions: develo
 
 | page | modules |
 |---|---|
-| [top-level modules](scm4opt.md) | `cli`, `ensemble` |
+| [top-level modules](scm4opt.md) | `api`, `cli`, `ensemble` |
 | [`scm4opt.core`](core.md) | `config`, `constants`, `errors`, `registry`, `sets`, `tables`, `units`, `version` |
 | [`scm4opt.physics`](physics.md) | `atmosphere`, `chemistry`, `doeclim`, `forcing`, `forcing_data`, `halo_data`, `land`, `ocean_hector`, `ocean_models`, `ocean_oscar` |
 | [`scm4opt.scenarios`](scenarios.md) | `forward`, `rcmip3_data` |

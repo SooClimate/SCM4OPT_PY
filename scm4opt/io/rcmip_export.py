@@ -26,11 +26,13 @@ Usage:
   python3 -m scm4opt.io.rcmip_export --sce=ssp585 --run_suffix=_hector   # Hector ensemble
   python3 -m scm4opt.io.rcmip_export                 # every RCMIP3 experiment found
 Options (also with "-" instead of "_"):
-  --sce NAME        experiment (repeat or comma-separate; default: all 135, those found)
+  --sce NAME        experiment (repeat or comma-separate; default: all 148, those found)
   --csv_dir DIR     folder holding rcmip_<sce>/ (default: $mdl_dir, else as ensemble.py)
   --out_dir DIR     output folder (default: <csv_dir>/rcmip3_ens<run_suffix>)
   --out_csv FILE    output file, with a single --sce only
-  --run_suffix S    folder suffix of the runs, e.g. _hector (rcmip_<sce>_hector/)
+  --run_suffix S    folder suffix of the runs, e.g. _hector (rcmip_<sce>_hector/), _1750
+  --first_year Y    --src report: 1750 for --first_year=1750 runs (1750 concentration
+                    offsets; default: 1750 if --run_suffix contains _1750)
   --src member|report
   --climate_model NAME  climate_model of the rows (default SCM4OPT(PY)v4.0, version.py;
                     "keep" keeps the members' value). Members written before the rename
@@ -88,7 +90,10 @@ def rows_from_member(path):
 
 
 def rows_from_report(path, export_sce, member, mapping, year_cols):
-    """The member's RCMIP3 rows rebuilt from its per-step report CSV."""
+    """The member's RCMIP3 rows rebuilt from its per-step report CSV. The report does not
+    record the member's CH4 forcing, so Atmospheric Concentrations|CH4 takes the offset of
+    output_mapping.csv (the Etminan reference; 2.41 ppb low for --ch4rfc=myhre members,
+    whose rows written by the run itself, --src member, are right)."""
     hdr = pd.read_csv(path, nrows=0).columns
     use = [v for v in dict.fromkeys(mapping["rpt_var"]) if v in hdr]
     rpt = pd.read_csv(path, usecols=["t"] + use, float_precision="round_trip")
@@ -212,9 +217,25 @@ def _parser():
     ap.add_argument("--out_dir", "--out-dir", type=Path, default=None)
     ap.add_argument("--out_csv", "--out-csv", type=Path, default=None)
     ap.add_argument("--run_suffix", "--run-suffix", default="")
+    ap.add_argument("--first_year", "--first-year", type=int, choices=(1850, 1750), default=None,
+                    help="--src report: 1750 for runs with --first_year=1750 (1750 concentration "
+                         "offsets); default 1750 if --run_suffix contains _1750, else 1850")
     ap.add_argument("--src", choices=("member", "report"), default="member")
     ap.add_argument("--ref_compat", "--ref-compat", type=int, choices=(0, 1), default=1,
-                    help="--src report: 0 uses the corrected heat-content/uptake conversions")
+                    help="--src report: 0 ignores --doe_heat_ref")
+    ap.add_argument("--doe_heat_ref", "--doe-heat-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the ocean heat content and uptake as in the "
+                         "reference submission files (reports of runs with --doe_heat_ref=1)")
+    ap.add_argument("--temp_ref", "--temp-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the temperatures at the start of each year, "
+                         "as in the reference submission files; default: annual means")
+    ap.add_argument("--ems_ref", "--ems-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the input emissions as yearly means over the "
+                         "steps, as in the reference submission files; default: annual inputs")
+    ap.add_argument("--state_ref", "--state-ref", type=int, choices=(0, 1), default=0,
+                    help="--src report: 1 exports the concentrations, effective radiative forcing "
+                         "and carbon pools at the start of each year, as in the reference "
+                         "submission files; default: annual means")
     ap.add_argument("--climate_model", "--climate-model", default=CLIMATE_MODEL,
                     help=f"climate_model of the rows (default {CLIMATE_MODEL}; keep: as in the members)")
     ap.add_argument("-j", "--jobs", "--nthread", type=int,
@@ -234,8 +255,11 @@ def main(argv=None):
     out_dir = (args.out_dir or csv_dir / f"rcmip3_ens{args.run_suffix}").expanduser()
     if args.out_csv and len(scenarios) != 1:
         sys.exit("--out_csv needs a single --sce")
+    first_year = args.first_year or (1750 if "_1750" in args.run_suffix else 1850)
     mapping = load_output_mapping(args.outmap_csv or data_path(DAT_DIR, "RCMIP3_src", "output_mapping.csv"),
-                                  ref_compat=bool(args.ref_compat))
+                                  ref_compat=bool(args.ref_compat), first_year=first_year,
+                                  heat_ref=bool(args.doe_heat_ref), temp_ref=bool(args.temp_ref),
+                                  ems_ref=bool(args.ems_ref), state_ref=bool(args.state_ref))
     template = template_columns(args.template_csv)
     saved, no_folder, no_files = 0, [], []
     for sce in scenarios:
